@@ -16,6 +16,22 @@ export const BUCKETS = {
     types: ["application/pdf", "image/png", "image/jpeg"],
   },
   photos: { id: "employee-photos", maxBytes: 2 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp"] },
+  // Must match task_attachments.content_type in the database.
+  tasks: {
+    id: "task-attachments",
+    maxBytes: 10 * 1024 * 1024,
+    types: [
+      "application/pdf",
+      "image/png",
+      "image/jpeg",
+      "image/webp",
+      "text/plain",
+      "text/csv",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ],
+  },
 } as const;
 
 export type BucketName = keyof typeof BUCKETS;
@@ -51,9 +67,14 @@ const EXT: Record<string, string> = {
   "image/png": "png",
   "image/jpeg": "jpg",
   "image/webp": "webp",
+  "text/plain": "txt",
+  "text/csv": "csv",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
 };
 
-/** Upload to `<companyId>/<employeeId>/<random>.<ext>`; returns the storage path. */
+/** Upload to `<companyId>/<ownerId>/<random>.<ext>` (owner = employee or task); returns the storage path. */
 export async function uploadFile(name: BucketName, companyId: string, employeeId: string, file: File) {
   await ensureBucket(name);
   const path = `${companyId}/${employeeId}/${randomUUID()}.${EXT[file.type] ?? "bin"}`;

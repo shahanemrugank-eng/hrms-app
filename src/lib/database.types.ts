@@ -935,6 +935,101 @@ export type Database = {
         };
         Relationships: [];
       };
+      project_members: {
+        Row: {
+          added_at: string;
+          company_id: string;
+          employee_id: string;
+          project_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          added_at?: string;
+          company_id: string;
+          employee_id: string;
+          project_id: string;
+        };
+        Update: {
+          added_at?: string;
+          company_id?: string;
+          employee_id?: string;
+          project_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_members_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "project_members_project_id_company_id_fkey";
+            columns: ["project_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      projects: {
+        Row: {
+          code: string;
+          company_id: string;
+          created_at: string;
+          description: string | null;
+          end_date: string | null;
+          id: string;
+          name: string;
+          owner_id: string;
+          start_date: string | null;
+          status: Database["public"]["Enums"]["project_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          company_id: string;
+          created_at?: string;
+          description?: string | null;
+          end_date?: string | null;
+          id?: string;
+          name: string;
+          owner_id: string;
+          start_date?: string | null;
+          status?: Database["public"]["Enums"]["project_status"];
+          updated_at?: string;
+        };
+        Update: {
+          code?: string;
+          company_id?: string;
+          created_at?: string;
+          description?: string | null;
+          end_date?: string | null;
+          id?: string;
+          name?: string;
+          owner_id?: string;
+          start_date?: string | null;
+          status?: Database["public"]["Enums"]["project_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "projects_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "projects_owner_id_company_id_fkey";
+            columns: ["owner_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
       support_grants: {
         Row: {
           company_id: string;
@@ -988,6 +1083,184 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      task_attachments: {
+        Row: {
+          archived_at: string | null;
+          company_id: string;
+          content_type: string;
+          created_at: string;
+          id: string;
+          name: string;
+          size: number;
+          storage_path: string;
+          task_id: string;
+          uploaded_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          company_id: string;
+          content_type: string;
+          created_at?: string;
+          id?: string;
+          name: string;
+          size: number;
+          storage_path: string;
+          task_id: string;
+          uploaded_by: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          company_id?: string;
+          content_type?: string;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          size?: number;
+          storage_path?: string;
+          task_id?: string;
+          uploaded_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_attachments_task_id_company_id_fkey";
+            columns: ["task_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "task_attachments_uploaded_by_company_id_fkey";
+            columns: ["uploaded_by", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      task_comments: {
+        Row: {
+          author_id: string;
+          body: string;
+          company_id: string;
+          created_at: string;
+          id: string;
+          task_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          body: string;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          task_id: string;
+        };
+        Update: {
+          author_id?: string;
+          body?: string;
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          task_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_comments_author_id_company_id_fkey";
+            columns: ["author_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "task_comments_task_id_company_id_fkey";
+            columns: ["task_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      tasks: {
+        Row: {
+          archived_at: string | null;
+          assignee_id: string | null;
+          blocked_reason: string | null;
+          company_id: string;
+          completed_at: string | null;
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          due_date: string | null;
+          estimate_minutes: number | null;
+          id: string;
+          priority: Database["public"]["Enums"]["task_priority"];
+          project_id: string;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          assignee_id?: string | null;
+          blocked_reason?: string | null;
+          company_id: string;
+          completed_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          due_date?: string | null;
+          estimate_minutes?: number | null;
+          id?: string;
+          priority?: Database["public"]["Enums"]["task_priority"];
+          project_id: string;
+          status?: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          assignee_id?: string | null;
+          blocked_reason?: string | null;
+          company_id?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          due_date?: string | null;
+          estimate_minutes?: number | null;
+          id?: string;
+          priority?: Database["public"]["Enums"]["task_priority"];
+          project_id?: string;
+          status?: Database["public"]["Enums"]["task_status"];
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tasks_assignee_id_company_id_fkey";
+            columns: ["assignee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "tasks_created_by_company_id_fkey";
+            columns: ["created_by", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "tasks_project_id_company_id_fkey";
+            columns: ["project_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "company_id"];
           },
         ];
       };
@@ -1057,7 +1330,9 @@ export type Database = {
         Returns: string;
       };
       approver_for: { Args: { p_employee_id: string }; Returns: string };
+      can_manage_project: { Args: { p_project: string }; Returns: boolean };
       can_read_company: { Args: { p_company_id: string }; Returns: boolean };
+      can_see_project: { Args: { p_project: string }; Returns: boolean };
       cancel_leave: { Args: { p_request: string }; Returns: undefined };
       company_directory: {
         Args: { p_company_id: string };
@@ -1175,6 +1450,16 @@ export type Database = {
           status: Database["public"]["Enums"]["leave_status"];
         }[];
       };
+      team_workload: {
+        Args: { p_company: string };
+        Returns: {
+          employee_id: string;
+          estimate_minutes: number;
+          full_name: string;
+          open_tasks: number;
+          overdue_tasks: number;
+        }[];
+      };
       working_days: { Args: { p_employee_id: string; p_from: string; p_to: string }; Returns: string[] };
     };
     Enums: {
@@ -1184,6 +1469,9 @@ export type Database = {
       leave_status: "submitted" | "approved" | "rejected" | "cancelled";
       member_role: "admin" | "manager" | "member";
       membership_status: "invited" | "active" | "inactive";
+      project_status: "active" | "on_hold" | "closed";
+      task_priority: "low" | "medium" | "high";
+      task_status: "todo" | "in_progress" | "in_review" | "done" | "blocked";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1297,6 +1585,9 @@ export const Constants = {
       leave_status: ["submitted", "approved", "rejected", "cancelled"],
       member_role: ["admin", "manager", "member"],
       membership_status: ["invited", "active", "inactive"],
+      project_status: ["active", "on_hold", "closed"],
+      task_priority: ["low", "medium", "high"],
+      task_status: ["todo", "in_progress", "in_review", "done", "blocked"],
     },
   },
 } as const;

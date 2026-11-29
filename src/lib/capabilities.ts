@@ -17,6 +17,9 @@ export const CAPABILITIES = {
   "leave.manage": ["admin"],
   // Anyone can be an approver (manager, admin, or the company's fallback approver); the database decides.
   "approvals.view": ["admin", "manager", "member"],
+  // Projects: the database decides who sees which project; these only shape the UI.
+  "work.view": ["admin", "manager", "member"],
+  "projects.create": ["admin", "manager"],
   "company.settings": ["admin"],
   "people.manage": ["admin"],
   "audit.read": ["admin"],
@@ -34,6 +37,7 @@ export const SUPPORT_VIEWABLE: readonly Capability[] = [
   "calendar.read",
   "calendar.manage",
   "announcements.read",
+  "work.view",
 ];
 
 export function can(role: Role | null | undefined, capability: Capability): boolean {
