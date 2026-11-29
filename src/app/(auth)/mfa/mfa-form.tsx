@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
@@ -22,8 +22,13 @@ export function MfaForm({ next }: { next: string }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const started = useRef(false);
 
   useEffect(() => {
+    // Enrol once per visit: a second run (React runs effects twice in development) would replace the
+    // factor whose key is on screen.
+    if (started.current) return;
+    started.current = true;
     const supabase = createClient();
     (async () => {
       const { data, error } = await supabase.auth.mfa.listFactors();

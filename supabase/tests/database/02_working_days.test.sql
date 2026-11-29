@@ -9,7 +9,7 @@ select plan(14);
 -- A work week with every Sunday and the 2nd and 4th Saturdays off.
 insert into public.work_weeks (company_id, name, weekly_offs, hours_per_day)
 values (tests.id('a'), 'Alternate Saturdays', '{"0": "all", "6": [2, 4]}', 8);
-insert into tests.ids select 'ww_alt', id from public.work_weeks where name = 'Alternate Saturdays';
+insert into tests.ids select 'ww_alt', id from public.work_weeks where name = 'Alternate Saturdays' and company_id = tests.id('a');
 insert into public.holidays (company_id, date, name, state) values
   (tests.id('a'), '2026-01-15', 'Makara Sankranti', 'KA'),
   (tests.id('a'), '2026-05-01', 'Maharashtra Day', 'MH');

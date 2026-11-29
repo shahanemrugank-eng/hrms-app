@@ -10,6 +10,27 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { addEmployee } from "@/features/people/actions";
 
+/** Defined at module level so React keeps the same inputs (and what was typed) between renders. */
+function F({
+  name,
+  label,
+  children,
+  hint,
+  errors,
+}: {
+  name: string;
+  label: string;
+  children: React.ReactNode;
+  hint?: string;
+  errors: { field: string; message: string }[];
+}) {
+  return (
+    <Field label={label} htmlFor={name} hint={errors.find((e) => e.field === name)?.message ?? hint}>
+      {children}
+    </Field>
+  );
+}
+
 export function AddPersonForm({
   companyId,
   departments,
@@ -34,39 +55,27 @@ export function AddPersonForm({
     if (state && !state.ok) toast.error(state.error);
   }, [state, router]);
 
-  const F = ({
-    name,
-    label,
-    children,
-    hint,
-  }: {
-    name: string;
-    label: string;
-    children: React.ReactNode;
-    hint?: string;
-  }) => Field({ label, htmlFor: name, hint: err(name) ?? hint, children });
-
   return (
     <Card className="max-w-2xl">
       <CardContent>
         <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
           <input type="hidden" name="companyId" value={companyId} />
-          <F name="email" label="Email">
+          <F name="email" label="Email" errors={fieldErrors}>
             <Input id="email" name="email" type="email" required aria-invalid={!!err("email")} />
           </F>
-          <F name="full_name" label="Full name">
+          <F name="full_name" label="Full name" errors={fieldErrors}>
             <Input id="full_name" name="full_name" required />
           </F>
-          <F name="code" label="Employee code">
+          <F name="code" label="Employee code" errors={fieldErrors}>
             <Input id="code" name="code" required aria-invalid={!!err("code")} />
           </F>
-          <F name="join_date" label="Join date">
+          <F name="join_date" label="Join date" errors={fieldErrors}>
             <Input id="join_date" name="join_date" type="date" required aria-invalid={!!err("join_date")} />
           </F>
-          <F name="designation" label="Designation">
+          <F name="designation" label="Designation" errors={fieldErrors}>
             <Input id="designation" name="designation" />
           </F>
-          <F name="department" label="Department">
+          <F name="department" label="Department" errors={fieldErrors}>
             <NativeSelect id="department" name="department" defaultValue="">
               <option value="">None</option>
               {departments.map((d) => (
@@ -74,7 +83,7 @@ export function AddPersonForm({
               ))}
             </NativeSelect>
           </F>
-          <F name="manager_code" label="Manager">
+          <F name="manager_code" label="Manager" errors={fieldErrors}>
             <NativeSelect id="manager_code" name="manager_code" defaultValue="" aria-invalid={!!err("manager_code")}>
               <option value="">No manager</option>
               {managerCodes.map((c) => (
@@ -82,7 +91,7 @@ export function AddPersonForm({
               ))}
             </NativeSelect>
           </F>
-          <F name="work_week" label="Work week">
+          <F name="work_week" label="Work week" errors={fieldErrors}>
             <NativeSelect id="work_week" name="work_week" defaultValue="">
               <option value="">Company default</option>
               {workWeeks.map((w) => (
@@ -90,7 +99,7 @@ export function AddPersonForm({
               ))}
             </NativeSelect>
           </F>
-          <F name="work_state" label="Work state" hint="Two letters, e.g. MH">
+          <F name="work_state" label="Work state" hint="Two letters, e.g. MH" errors={fieldErrors}>
             <Input id="work_state" name="work_state" maxLength={2} aria-invalid={!!err("work_state")} />
           </F>
           {fieldErrors.length ? (

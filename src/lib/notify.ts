@@ -1,5 +1,7 @@
 import "server-only";
 
+import { after } from "next/server";
+
 import { appUrl, sendEmail } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -22,6 +24,7 @@ export interface Notification {
  *
  * Call only AFTER the caller has been authorised: this writes with the service role.
  * Failures are logged, never thrown, so a notification problem cannot undo the real change.
+ * Emails go out after the response is sent, so a slow mail server never delays the user.
  */
 export async function notify(n: Notification): Promise<void> {
   const userIds = [...new Set(n.userIds)];
@@ -38,21 +41,30 @@ export async function notify(n: Notification): Promise<void> {
       })),
     );
     if (error) throw error;
-
-    if (n.email === false) return;
-    const { data: people, error: peopleError } = await admin.from("profiles").select("email").in("id", userIds);
-    if (peopleError) throw peopleError;
-    const link = appUrl(n.link ?? "/notifications");
-    await Promise.all(
-      (people ?? []).map((p) =>
-        sendEmail({
-          to: p.email,
-          subject: "You have a new notification in HRMS",
-          text: `You have a new notification in HRMS.\n\nOpen it here: ${link}\n`,
-        }),
-      ),
-    );
   } catch (error) {
     console.error("[notify] failed", error);
+    return;
   }
+
+  if (n.email === false) return;
+  const link = appUrl(n.link ?? "/notifications");
+  after(async () => {
+    try {
+      const { data: people, error } = await admin.from("profiles").select("email").in("id", userIds);
+      if (error) throw error;
+      const results = await Promise.allSettled(
+        (people ?? []).map((p) =>
+          sendEmail({
+            to: p.email,
+            subject: "You have a new notification in HRMS",
+            text: `You have a new notification in HRMS.\n\nOpen it here: ${link}\n`,
+          }),
+        ),
+      );
+      const failed = results.filter((r) => r.status === "rejected").length;
+      if (failed) console.error(`[notify] ${failed} of ${results.length} emails failed`);
+    } catch (error) {
+      console.error("[notify] email failed", error);
+    }
+  });
 }

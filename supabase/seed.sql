@@ -57,3 +57,52 @@ begin
   insert into public.notifications (company_id, user_id, type, title, link)
   select v_acme, id, 'welcome', 'Welcome to HRMS', '/' from public.profiles where email like '%@acme.local';
 end $$;
+
+-- Module 02: people and calendar (Acme).
+do $$
+declare
+  v_acme uuid := (select id from public.companies where slug = 'acme');
+  v_eng uuid;
+  v_ops uuid;
+  v_alt uuid;
+  e_admin uuid;
+  e_manager uuid;
+begin
+  insert into public.departments (company_id, name) values (v_acme, 'Engineering') returning id into v_eng;
+  insert into public.departments (company_id, name) values (v_acme, 'Operations') returning id into v_ops;
+  insert into public.work_weeks (company_id, name, weekly_offs, hours_per_day)
+  values (v_acme, 'Alternate Saturdays', '{"0": "all", "6": [2, 4]}', 8.5) returning id into v_alt;
+
+  insert into public.employees (company_id, membership_id, code, department_id, designation, work_state, join_date)
+  select v_acme, m.id, 'AC001', v_ops, 'Head of People', 'MH', '2023-04-01'
+  from public.memberships m join public.profiles p on p.id = m.user_id
+  where m.company_id = v_acme and p.email = 'admin@acme.local' returning id into e_admin;
+
+  insert into public.employees (company_id, membership_id, code, department_id, designation, manager_id, work_state, join_date)
+  select v_acme, m.id, 'AC002', v_eng, 'Engineering Manager', e_admin, 'MH', '2024-01-15'
+  from public.memberships m join public.profiles p on p.id = m.user_id
+  where m.company_id = v_acme and p.email = 'manager@acme.local' returning id into e_manager;
+
+  insert into public.employees (company_id, membership_id, code, department_id, designation, manager_id, work_week_id, work_state, join_date)
+  select v_acme, m.id, 'AC003', v_eng, 'Software Engineer', e_manager, v_alt, 'KA', '2025-06-02'
+  from public.memberships m join public.profiles p on p.id = m.user_id
+  where m.company_id = v_acme and p.email = 'member@acme.local';
+
+  insert into public.employees (company_id, membership_id, code, department_id, designation, manager_id, work_state, join_date)
+  select v_acme, m.id, 'AC004', v_ops, 'Operations Associate', e_admin, 'MH', '2025-09-01'
+  from public.memberships m join public.profiles p on p.id = m.user_id
+  where m.company_id = v_acme and p.email = 'member@globex.local';
+
+  insert into public.holidays (company_id, date, name, state) values
+    (v_acme, '2026-01-26', 'Republic Day', null),
+    (v_acme, '2026-03-04', 'Holi', null),
+    (v_acme, '2026-05-01', 'Maharashtra Day', 'MH'),
+    (v_acme, '2026-08-15', 'Independence Day', null),
+    (v_acme, '2026-10-02', 'Gandhi Jayanti', null),
+    (v_acme, '2026-11-01', 'Karnataka Rajyotsava', 'KA'),
+    (v_acme, '2026-11-08', 'Diwali', null),
+    (v_acme, '2026-12-25', 'Christmas', null);
+
+  insert into public.announcements (company_id, title, body, published_at)
+  values (v_acme, 'Welcome to the new HR system', E'Leave, people and documents now live here.\nAsk the People team if anything looks wrong.', now());
+end $$;

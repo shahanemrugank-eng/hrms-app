@@ -47,7 +47,40 @@ export async function createCompany() {
     { company_id: company.id, user_id: memberId, role: "member" },
   ]);
   if (mErr) throw mErr;
-  return { id: company.id as string, name: company.name as string, slug, adminEmail, memberEmail };
+  return { id: company.id as string, name: company.name as string, slug, adminEmail, memberEmail, adminId, memberId };
+}
+
+/** Employee records for existing members (service role: skips the invitation flow). */
+export async function addEmployees(
+  companyId: string,
+  people: { userId: string; code: string; managerCode?: string; designation?: string }[],
+) {
+  const db = admin();
+  const ids = new Map<string, string>();
+  for (const p of people) {
+    const { data: m } = await db
+      .from("memberships")
+      .select("id")
+      .eq("company_id", companyId)
+      .eq("user_id", p.userId)
+      .single();
+    const { data: e, error } = await db
+      .from("employees")
+      .insert({
+        company_id: companyId,
+        membership_id: m!.id,
+        code: p.code,
+        designation: p.designation ?? null,
+        manager_id: p.managerCode ? ids.get(p.managerCode) : null,
+        work_state: "MH",
+        join_date: "2025-01-01",
+      })
+      .select("id")
+      .single();
+    if (error) throw error;
+    ids.set(p.code, e.id);
+  }
+  return ids;
 }
 
 export async function signIn(page: Page, email: string, password = PASSWORD) {
@@ -55,6 +88,7 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).not.toHaveURL(/\/sign-in/);
 }
 
 /** RFC 6238 TOTP (SHA-1, 6 digits, 30 s) — what an authenticator app computes. */

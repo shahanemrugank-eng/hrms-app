@@ -19,6 +19,7 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "off",
+    screenshot: "only-on-failure",
     // Optional: point at a pre-installed Chromium instead of `playwright install`.
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },

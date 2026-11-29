@@ -93,6 +93,8 @@ test("platform admin: create a company, invite its first admin, suspend it", asy
   expect(await linkFromEmail(firstAdmin, "/invite/")).toMatch(/^\/invite\//);
 
   // Without a grant there is no support view and no company data.
+  // (The list is paginated and the test database keeps companies from earlier runs: search.)
+  await page.getByLabel("Search companies").fill(existing.name);
   const row = page.getByRole("row").filter({ hasText: existing.name });
   await expect(row.getByRole("cell", { name: "2", exact: true }).first()).toBeVisible(); // user count
   await expect(row.getByRole("button", { name: "Support view" })).toHaveCount(0);
@@ -134,6 +136,7 @@ test("support access: granted by a company admin, read-only, logged", async ({ p
   const sp = await ctx.newPage();
   await signIn(sp, email);
   await enrollMfa(sp);
+  await sp.getByLabel("Search companies").fill(company.name);
   const row = sp.getByRole("row").filter({ hasText: company.name });
   await row.getByRole("button", { name: "Support view" }).click();
   await expect(sp.getByText(/Read-only support view of/)).toBeVisible();
