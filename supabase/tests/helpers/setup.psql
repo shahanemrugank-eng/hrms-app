@@ -1,0 +1,200 @@
+-- Shared pgTAP helpers and fixtures. Include from a test with:  \ir ../helpers/setup.psql
+-- Everything here is created inside the test's transaction and rolled back afterwards.
+--
+-- Fixture: two companies, A ("acme") and B ("globex"), with users
+--   a_admin, a_admin2, a_manager, a_member   (company A)
+--   b_admin, b_member                        (company B)
+--   both                                     (member of A and B)
+--   platform                                 (platform admin, member of nothing)
+--   outsider                                 (signed-in user with no company)
+-- and at least one row for company B in every company-scoped table.
+--
+-- LATER MODULES: when you add a company-scoped table, add a company B row in tests.seed_more()
+-- (or a new helper), or 01_tenant_isolation fails on purpose.
+
+create schema if not exists tests;
+grant usage on schema tests to authenticated, anon;
+
+create table tests.ids (key text primary key, id uuid not null);
+grant select on tests.ids to authenticated, anon;
+
+create or replace function tests.id(p_key text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select id from tests.ids where key = p_key;
+$$;
+
+create or replace function tests.create_user(p_key text, p_email text, p_name text default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_id uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+  values (v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', p_email,
+          jsonb_build_object('full_name', coalesce(p_name, p_key)), now(), now());
+  insert into tests.ids values (p_key, v_id);
+  return v_id;
+end;
+$$;
+
+-- Act as a signed-in user. aal2 = has passed two-step sign-in.
+create or replace function tests.login(p_key text, p_aal text default 'aal2') returns void
+language plpgsql set search_path = '' as $$
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', tests.id(p_key), 'role', 'authenticated', 'aal', p_aal)::text, true);
+  perform set_config('role', 'authenticated', true);
+end;
+$$;
+
+create or replace function tests.logout() returns void
+language plpgsql set search_path = '' as $$
+begin
+  perform set_config('role', 'none', true);
+  perform set_config('request.jwt.claims', '', true);
+  reset role;
+end;
+$$;
+
+create or replace function tests.token_hash(p_token text) returns text
+language sql immutable set search_path = '' as $$
+  select encode(sha256(convert_to(p_token, 'UTF8')), 'hex');
+$$;
+
+create or replace function tests.seed() returns void
+language plpgsql security definer set search_path = '' as $$
+declare a uuid; b uuid;
+begin
+  insert into public.companies (name, slug) values ('Acme', 'acme') returning id into a;
+  insert into public.companies (name, slug) values ('Globex', 'globex') returning id into b;
+  insert into tests.ids values ('a', a), ('b', b);
+
+  perform tests.create_user('a_admin', 'a_admin@test.local');
+  perform tests.create_user('a_admin2', 'a_admin2@test.local');
+  perform tests.create_user('a_manager', 'a_manager@test.local');
+  perform tests.create_user('a_member', 'a_member@test.local');
+  perform tests.create_user('b_admin', 'b_admin@test.local');
+  perform tests.create_user('b_member', 'b_member@test.local');
+  perform tests.create_user('both', 'both@test.local');
+  perform tests.create_user('platform', 'platform@test.local');
+  perform tests.create_user('outsider', 'outsider@test.local');
+  perform tests.create_user('invitee', 'invitee@test.local');
+
+  insert into public.platform_admins (user_id) values (tests.id('platform'));
+
+  insert into public.memberships (company_id, user_id, role) values
+    (a, tests.id('a_admin'), 'admin'),
+    (a, tests.id('a_admin2'), 'admin'),
+    (a, tests.id('a_manager'), 'manager'),
+    (a, tests.id('a_member'), 'member'),
+    (a, tests.id('both'), 'member'),
+    (b, tests.id('b_admin'), 'admin'),
+    (b, tests.id('b_member'), 'member'),
+    (b, tests.id('both'), 'member');
+
+  insert into tests.ids
+    select 'm_' || p.key, m.id
+    from public.memberships m join tests.ids p on p.id = m.user_id
+    where m.company_id = a and p.key in ('a_admin', 'a_admin2', 'a_manager', 'a_member');
+  insert into tests.ids
+    select 'm_' || p.key, m.id
+    from public.memberships m join tests.ids p on p.id = m.user_id
+    where m.company_id = b and p.key in ('b_admin', 'b_member');
+
+  insert into public.invitations (company_id, email, role, token_hash, invited_by) values
+    (a, 'new.a@test.local', 'member', tests.token_hash('token-a'), tests.id('a_admin')),
+    (b, 'new.b@test.local', 'member', tests.token_hash('token-b'), tests.id('b_admin'));
+
+  insert into public.support_grants (company_id, granted_by, reason, expires_at) values
+    (b, tests.id('b_admin'), 'Fixture: help with setup', now() + interval '1 day');
+
+  insert into public.notifications (company_id, user_id, type, title) values
+    (a, tests.id('a_member'), 'test.hello', 'Hello A'),
+    (b, tests.id('b_member'), 'test.hello', 'Hello B'),
+    (b, tests.id('both'), 'test.hello', 'Hello both in B');
+
+  perform private.audit(b, 'test.fixture', 'companies', b::text);
+  perform private.audit(a, 'test.fixture', 'companies', a::text);
+  perform private.audit(null, 'test.platform_fixture', 'companies', null);
+end;
+$$;
+
+-- Company-scoped tables: every public table with a company_id column, plus companies itself.
+create or replace function tests.company_tables() returns setof text
+language sql stable set search_path = '' as $$
+  select 'companies'
+  union
+  select c.table_name::text
+  from information_schema.columns c
+  join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name
+  where c.table_schema = 'public' and c.column_name = 'company_id' and t.table_type = 'BASE TABLE'
+  order by 1;
+$$;
+
+create or replace function tests.company_col(p_table text) returns text
+language sql immutable set search_path = '' as $$
+  select case when p_table = 'companies' then 'id' else 'company_id' end;
+$$;
+
+-- Rows of a company the CURRENT user can see, per table. Runs with the caller's privileges (RLS applies).
+create or replace function tests.visible_rows(p_company uuid)
+returns table (tbl text, n bigint)
+language plpgsql set search_path = '' as $$
+declare t text;
+begin
+  for t in select * from tests.company_tables() loop
+    tbl := t;
+    begin
+      execute format('select count(*) from public.%I where %I = $1', t, tests.company_col(t)) into n using p_company;
+    exception when insufficient_privilege then
+      n := 0;
+    end;
+    return next;
+  end loop;
+end;
+$$;
+
+-- Tables where the current user could insert a row for the company. Expect none.
+create or replace function tests.insertable_tables(p_company uuid) returns setof text
+language plpgsql set search_path = '' as $$
+declare t text;
+begin
+  for t in select * from tests.company_tables() loop
+    begin
+      if t = 'companies' then
+        continue; -- creating a company is not "writing into company B"; covered by its own test
+      end if;
+      execute format('insert into public.%I (company_id) values ($1)', t) using p_company;
+      return next t; -- insert succeeded: a leak
+    exception
+      when insufficient_privilege then null;   -- 42501: RLS or missing grant — expected
+      when others then return next t || ' (' || sqlstate || ': ' || sqlerrm || ')';
+    end;
+  end loop;
+end;
+$$;
+
+-- Tables where the current user could update a row of the company. Expect none.
+-- Uses a column the user is allowed to update, so only row-level security can stop it.
+create or replace function tests.updatable_tables(p_company uuid) returns setof text
+language plpgsql set search_path = '' as $$
+declare t text; col text; n bigint;
+begin
+  for t in select * from tests.company_tables() loop
+    select a.attname into col
+    from pg_catalog.pg_attribute a
+    where a.attrelid = ('public.' || t)::regclass and a.attnum > 0 and not a.attisdropped
+      and has_column_privilege(('public.' || t)::regclass, a.attnum, 'UPDATE')
+    order by a.attnum limit 1;
+    continue when col is null;
+    begin
+      execute format('update public.%I set %I = %I where %I = $1', t, col, col, tests.company_col(t)) using p_company;
+      get diagnostics n = row_count;
+      if n > 0 then return next t; end if;
+    exception when insufficient_privilege then null;
+    end;
+  end loop;
+end;
+$$;
+
+grant execute on all functions in schema tests to authenticated, anon;
+
+select tests.seed();
