@@ -477,6 +477,280 @@ export type Database = {
           },
         ];
       };
+      leave_ledger: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          delta: number;
+          employee_id: string;
+          id: number;
+          kind: Database["public"]["Enums"]["leave_ledger_kind"];
+          leave_type_id: string;
+          leave_year: number;
+          note: string | null;
+          period: string | null;
+          request_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          delta: number;
+          employee_id: string;
+          id?: never;
+          kind: Database["public"]["Enums"]["leave_ledger_kind"];
+          leave_type_id: string;
+          leave_year: number;
+          note?: string | null;
+          period?: string | null;
+          request_id?: string | null;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          delta?: number;
+          employee_id?: string;
+          id?: never;
+          kind?: Database["public"]["Enums"]["leave_ledger_kind"];
+          leave_type_id?: string;
+          leave_year?: number;
+          note?: string | null;
+          period?: string | null;
+          request_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "leave_ledger_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "leave_ledger_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "leave_ledger_leave_type_id_company_id_fkey";
+            columns: ["leave_type_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "leave_types";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "leave_ledger_request_id_company_id_fkey";
+            columns: ["request_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "leave_requests";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      leave_request_days: {
+        Row: {
+          company_id: string;
+          date: string;
+          employee_id: string;
+          fraction: number;
+          leave_year: number;
+          live: boolean;
+          request_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          date: string;
+          employee_id: string;
+          fraction: number;
+          leave_year: number;
+          live?: boolean;
+          request_id: string;
+        };
+        Update: {
+          company_id?: string;
+          date?: string;
+          employee_id?: string;
+          fraction?: number;
+          leave_year?: number;
+          live?: boolean;
+          request_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "leave_request_days_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "leave_request_days_request_id_company_id_fkey";
+            columns: ["request_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "leave_requests";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      leave_requests: {
+        Row: {
+          approver_id: string;
+          cancelled_at: string | null;
+          company_id: string;
+          created_at: string;
+          days: number;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          employee_id: string;
+          from_date: string;
+          from_half: string;
+          id: string;
+          leave_type_id: string;
+          reason: string | null;
+          status: Database["public"]["Enums"]["leave_status"];
+          to_date: string;
+          to_half: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approver_id: string;
+          cancelled_at?: string | null;
+          company_id: string;
+          created_at?: string;
+          days: number;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          employee_id: string;
+          from_date: string;
+          from_half?: string;
+          id?: string;
+          leave_type_id: string;
+          reason?: string | null;
+          status?: Database["public"]["Enums"]["leave_status"];
+          to_date: string;
+          to_half?: string;
+          updated_at?: string;
+        };
+        Update: {
+          approver_id?: string;
+          cancelled_at?: string | null;
+          company_id?: string;
+          created_at?: string;
+          days?: number;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          employee_id?: string;
+          from_date?: string;
+          from_half?: string;
+          id?: string;
+          leave_type_id?: string;
+          reason?: string | null;
+          status?: Database["public"]["Enums"]["leave_status"];
+          to_date?: string;
+          to_half?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "leave_requests_approver_id_company_id_fkey";
+            columns: ["approver_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "leave_requests_decided_by_company_id_fkey";
+            columns: ["decided_by", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "leave_requests_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "leave_requests_leave_type_id_company_id_fkey";
+            columns: ["leave_type_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "leave_types";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      leave_types: {
+        Row: {
+          accrual: Database["public"]["Enums"]["leave_accrual"];
+          active: boolean;
+          allow_half_day: boolean;
+          allow_negative: boolean;
+          annual_quota: number;
+          carry_forward_max: number;
+          code: string;
+          company_id: string;
+          count_non_working_days: boolean;
+          created_at: string;
+          id: string;
+          name: string;
+          paid: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accrual?: Database["public"]["Enums"]["leave_accrual"];
+          active?: boolean;
+          allow_half_day?: boolean;
+          allow_negative?: boolean;
+          annual_quota?: number;
+          carry_forward_max?: number;
+          code: string;
+          company_id: string;
+          count_non_working_days?: boolean;
+          created_at?: string;
+          id?: string;
+          name: string;
+          paid?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          accrual?: Database["public"]["Enums"]["leave_accrual"];
+          active?: boolean;
+          allow_half_day?: boolean;
+          allow_negative?: boolean;
+          annual_quota?: number;
+          carry_forward_max?: number;
+          code?: string;
+          company_id?: string;
+          count_non_working_days?: boolean;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          paid?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "leave_types_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       memberships: {
         Row: {
           company_id: string;
@@ -566,6 +840,43 @@ export type Database = {
           {
             foreignKeyName: "notifications_user_id_fkey";
             columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      payroll_month_locks: {
+        Row: {
+          company_id: string;
+          locked_at: string;
+          locked_by: string | null;
+          month: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          locked_at?: string;
+          locked_by?: string | null;
+          month: string;
+        };
+        Update: {
+          company_id?: string;
+          locked_at?: string;
+          locked_by?: string | null;
+          month?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payroll_month_locks_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payroll_month_locks_locked_by_fkey";
+            columns: ["locked_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -728,8 +1039,26 @@ export type Database = {
     };
     Functions: {
       accept_invitation: { Args: { p_token: string }; Returns: string };
+      adjust_leave_balance: {
+        Args: { p_delta: number; p_employee: string; p_note: string; p_type: string; p_year: number };
+        Returns: undefined;
+      };
+      apply_leave: {
+        Args: {
+          p_company: string;
+          p_employee?: string;
+          p_from: string;
+          p_from_half?: string;
+          p_reason?: string;
+          p_to: string;
+          p_to_half?: string;
+          p_type: string;
+        };
+        Returns: string;
+      };
       approver_for: { Args: { p_employee_id: string }; Returns: string };
       can_read_company: { Args: { p_company_id: string }; Returns: boolean };
+      cancel_leave: { Args: { p_request: string }; Returns: undefined };
       company_directory: {
         Args: { p_company_id: string };
         Returns: {
@@ -752,6 +1081,7 @@ export type Database = {
         }[];
       };
       deactivate_member: { Args: { p_membership_id: string; p_replacement_employee?: string }; Returns: undefined };
+      decide_leave: { Args: { p_approve: boolean; p_note?: string; p_request: string }; Returns: undefined };
       get_invitation: {
         Args: { p_token: string };
         Returns: {
@@ -773,6 +1103,33 @@ export type Database = {
       is_company_admin: { Args: { p_company_id: string }; Returns: boolean };
       is_member: { Args: { p_company_id: string }; Returns: boolean };
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      leave_balances: {
+        Args: { p_company: string; p_employee?: string; p_year?: number };
+        Returns: {
+          available: number;
+          balance: number;
+          code: string;
+          leave_type_id: string;
+          name: string;
+          paid: boolean;
+          pending: number;
+        }[];
+      };
+      leave_days: {
+        Args: {
+          p_employee: string;
+          p_from: string;
+          p_from_half?: string;
+          p_to: string;
+          p_to_half?: string;
+          p_type: string;
+        };
+        Returns: {
+          day: string;
+          fraction: number;
+          leave_year: number;
+        }[];
+      };
       manages: { Args: { p_employee_id: string }; Returns: boolean };
       my_companies: {
         Args: Record<PropertyKey, never>;
@@ -805,11 +1162,26 @@ export type Database = {
         Args: { p_action: string; p_company_id: string; p_details?: Json; p_entity: string; p_entity_id?: string };
         Returns: undefined;
       };
+      run_leave_accrual: { Args: { p_as_of?: string; p_company: string }; Returns: number };
+      run_leave_year_end: { Args: { p_closing_year: number; p_company: string }; Returns: number };
       set_default_work_week: { Args: { p_work_week_id: string }; Returns: undefined };
+      team_leave: {
+        Args: { p_company: string; p_from: string; p_to: string };
+        Returns: {
+          day: string;
+          employee_id: string;
+          fraction: number;
+          full_name: string;
+          status: Database["public"]["Enums"]["leave_status"];
+        }[];
+      };
       working_days: { Args: { p_employee_id: string; p_from: string; p_to: string }; Returns: string[] };
     };
     Enums: {
       company_status: "active" | "suspended";
+      leave_accrual: "yearly" | "monthly";
+      leave_ledger_kind: "opening" | "accrual" | "debit" | "reversal" | "carry_forward" | "lapse" | "adjustment";
+      leave_status: "submitted" | "approved" | "rejected" | "cancelled";
       member_role: "admin" | "manager" | "member";
       membership_status: "invited" | "active" | "inactive";
     };
@@ -920,6 +1292,9 @@ export const Constants = {
   public: {
     Enums: {
       company_status: ["active", "suspended"],
+      leave_accrual: ["yearly", "monthly"],
+      leave_ledger_kind: ["opening", "accrual", "debit", "reversal", "carry_forward", "lapse", "adjustment"],
+      leave_status: ["submitted", "approved", "rejected", "cancelled"],
       member_role: ["admin", "manager", "member"],
       membership_status: ["invited", "active", "inactive"],
     },

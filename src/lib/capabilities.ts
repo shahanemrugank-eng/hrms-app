@@ -13,6 +13,10 @@ export const CAPABILITIES = {
   "calendar.manage": ["admin"],
   "announcements.read": ["admin", "manager", "member"],
   "announcements.manage": ["admin"],
+  "leave.apply": ["admin", "manager", "member"],
+  "leave.manage": ["admin"],
+  // Anyone can be an approver (manager, admin, or the company's fallback approver); the database decides.
+  "approvals.view": ["admin", "manager", "member"],
   "company.settings": ["admin"],
   "people.manage": ["admin"],
   "audit.read": ["admin"],
