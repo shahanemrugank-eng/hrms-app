@@ -285,8 +285,41 @@ begin
 end;
 $$;
 
+-- Module 04: work. Company A: project P-A owned by a_manager, members a_manager and a_member, one task
+-- assigned to a_member with a comment and an attachment. Company B: the same shape, so isolation covers it.
+create or replace function tests.seed_04() returns void
+language plpgsql security definer set search_path = '' as $$
+declare a uuid := tests.id('a'); b uuid := tests.id('b'); p uuid; t uuid;
+begin
+  insert into public.projects (company_id, name, code, owner_id, status)
+  values (a, 'Website', 'WEB', tests.id('e_a_manager'), 'active') returning id into p;
+  insert into tests.ids values ('p_a', p);
+  -- (the owner becomes a member automatically)
+  insert into public.project_members (project_id, company_id, employee_id) values (p, a, tests.id('e_a_member'));
+  insert into public.tasks (company_id, project_id, title, assignee_id, created_by, priority, due_date, estimate_minutes)
+  values (a, p, 'Build the home page', tests.id('e_a_member'), tests.id('e_a_manager'), 'high', '2026-12-15', 240)
+  returning id into t;
+  insert into tests.ids values ('t_a', t);
+  insert into public.task_comments (company_id, task_id, author_id, body) values (a, t, tests.id('e_a_manager'), 'Please start');
+  insert into public.task_attachments (company_id, task_id, storage_path, name, size, content_type, uploaded_by)
+  values (a, t, a || '/' || t || '/brief.pdf', 'brief.pdf', 1000, 'application/pdf', tests.id('e_a_manager'));
+
+  insert into public.projects (company_id, name, code, owner_id, status)
+  values (b, 'Warehouse', 'WH', tests.id('e_b_admin'), 'active') returning id into p;
+  insert into tests.ids values ('p_b', p);
+  insert into public.project_members (project_id, company_id, employee_id) values (p, b, tests.id('e_b_member'));
+  insert into public.tasks (company_id, project_id, title, assignee_id, created_by)
+  values (b, p, 'Count stock', tests.id('e_b_member'), tests.id('e_b_admin')) returning id into t;
+  insert into tests.ids values ('t_b', t);
+  insert into public.task_comments (company_id, task_id, author_id, body) values (b, t, tests.id('e_b_admin'), 'Today please');
+  insert into public.task_attachments (company_id, task_id, storage_path, name, size, content_type, uploaded_by)
+  values (b, t, b || '/' || t || '/list.pdf', 'list.pdf', 1000, 'application/pdf', tests.id('e_b_admin'));
+end;
+$$;
+
 grant execute on all functions in schema tests to authenticated, anon;
 
 select tests.seed();
 select tests.seed_02();
 select tests.seed_03();
+select tests.seed_04();
