@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { toast } from "sonner";
 
@@ -92,10 +92,66 @@ function RoleSelect({ companyId, row, disabled }: { companyId: string; row: Memb
   );
 }
 
-function StatusButton({ companyId, row }: { companyId: string; row: MemberRow }) {
+export interface Replacement {
+  employeeId: string;
+  membershipId: string;
+  label: string;
+}
+
+function StatusButton({
+  companyId,
+  row,
+  replacements,
+}: {
+  companyId: string;
+  row: MemberRow;
+  replacements: Replacement[];
+}) {
   const confirm = useConfirm();
   const [pending, start] = useTransition();
+  const [needsReplacement, setNeedsReplacement] = useState(false);
+  const [replacement, setReplacement] = useState("");
   const deactivate = row.status === "active";
+
+  if (needsReplacement) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <NativeSelect
+          aria-label="New manager for their reports"
+          className="h-8 w-52"
+          value={replacement}
+          onChange={(e) => setReplacement(e.target.value)}
+        >
+          <option value="">New manager for reports…</option>
+          {replacements
+            .filter((r) => r.membershipId !== row.id)
+            .map((r) => (
+              <option key={r.employeeId} value={r.employeeId}>
+                {r.label}
+              </option>
+            ))}
+        </NativeSelect>
+        <Button
+          size="sm"
+          variant="destructive"
+          disabled={!replacement || pending}
+          onClick={() =>
+            start(async () => {
+              const res = await setMemberStatus(companyId, row.id, "inactive", replacement);
+              report(res);
+              if (res.ok) setNeedsReplacement(false);
+            })
+          }
+        >
+          Move reports and deactivate
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setNeedsReplacement(false)}>
+          Cancel
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <Button
       size="sm"
@@ -113,7 +169,13 @@ function StatusButton({ companyId, row }: { companyId: string; row: MemberRow })
         ) {
           return;
         }
-        start(async () => report(await setMemberStatus(companyId, row.id, deactivate ? "inactive" : "active")));
+        start(async () => {
+          const res = await setMemberStatus(companyId, row.id, deactivate ? "inactive" : "active");
+          if (!res.ok && res.code === "has_reports") {
+            toast.info("This person manages others. Choose who they report to now.");
+            setNeedsReplacement(true);
+          } else report(res);
+        });
       }}
     >
       {deactivate ? "Deactivate" : "Reactivate"}
@@ -159,7 +221,8 @@ export function MembersTable({
       id: "actions",
       header: "",
       enableSorting: false,
-      cell: ({ row }) => (readOnly ? null : <StatusButton companyId={companyId} row={row.original} />),
+      cell: ({ row }) =>
+        readOnly ? null : <StatusButton companyId={companyId} row={row.original} replacements={replacements} />,
     },
   ];
   return <DataTable columns={columns} data={rows} searchPlaceholder="Search people" emptyTitle="No users yet" />;
