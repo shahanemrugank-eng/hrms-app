@@ -2847,10 +2847,12 @@ export type Database = {
         Args: { p_date: string; p_employee: string; p_fraction: number; p_reason: string };
         Returns: string;
       };
+      consume_rate_limit: { Args: { p_key: string; p_max: number; p_window_seconds: number }; Returns: boolean };
       create_payroll_run: {
         Args: { p_company: string; p_kind?: Database["public"]["Enums"]["payroll_run_kind"]; p_month: string };
         Returns: string;
       };
+      dashboard_admin: { Args: { p_company: string }; Returns: Json };
       deactivate_member: { Args: { p_membership_id: string; p_replacement_employee?: string }; Returns: undefined };
       decide_leave: { Args: { p_approve: boolean; p_note?: string; p_request: string }; Returns: undefined };
       decide_punch_request: { Args: { p_approve: boolean; p_note?: string; p_request: string }; Returns: undefined };
@@ -2864,6 +2866,7 @@ export type Database = {
           minutes: number;
         }[];
       };
+      export_employee_data: { Args: { p_employee: string }; Returns: Json };
       get_invitation: {
         Args: { p_token: string };
         Returns: {
@@ -2991,6 +2994,56 @@ export type Database = {
         Returns: string;
       };
       reopen_payroll_run: { Args: { p_reason: string; p_run: string }; Returns: undefined };
+      report_attendance: {
+        Args: { p_company: string; p_from: string; p_to: string };
+        Returns: {
+          absence_days: number;
+          employee_id: string;
+          half_day: number;
+          leave: number;
+          missing_punch: number;
+          no_punch: number;
+          present: number;
+          short: number;
+          unreviewed: number;
+          worked_minutes: number;
+        }[];
+      };
+      report_estimates: {
+        Args: { p_company: string; p_project?: string };
+        Returns: {
+          assignee_id: string;
+          estimate_minutes: number;
+          logged_minutes: number;
+          project_code: string;
+          project_id: string;
+          status: string;
+          task_id: string;
+          task_title: string;
+        }[];
+      };
+      report_leave_balances: {
+        Args: { p_company: string; p_year?: number };
+        Returns: {
+          available: number;
+          balance: number;
+          code: string;
+          employee_id: string;
+          name: string;
+          pending: number;
+        }[];
+      };
+      report_time: {
+        Args: { p_company: string; p_from: string; p_to: string };
+        Returns: {
+          category: string;
+          employee_id: string;
+          minutes: number;
+          project_code: string;
+          project_id: string;
+          project_name: string;
+        }[];
+      };
       request_punch: {
         Args: {
           p_company: string;
@@ -3001,6 +3054,7 @@ export type Database = {
         Returns: string;
       };
       request_time_correction: { Args: { p_company: string; p_reason: string; p_week_start: string }; Returns: string };
+      reset_rate_limit: { Args: { p_key: string }; Returns: undefined };
       review_attendance_day: { Args: { p_absence?: number; p_day: string; p_note: string }; Returns: undefined };
       review_payroll_run: { Args: { p_run: string }; Returns: undefined };
       revoke_absence: { Args: { p_absence: string; p_reason: string }; Returns: undefined };

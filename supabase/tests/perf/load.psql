@@ -1,0 +1,142 @@
+-- Load test: 500 employees and a year of data, then time the heavy screens and reports as an admin, a
+-- manager and a member (row-level security applies as in the app). Everything is rolled back.
+--   psql "$DB_URL" -f supabase/tests/perf/load.psql   (not run by pnpm test:db)
+-- Bulk data is inserted with triggers off (session_replication_role = replica): this measures reading, not
+-- the guards. Results are written to the console as NOTICEs.
+\set ON_ERROR_STOP 1
+\pset pager off
+begin;
+set local session_replication_role = replica;
+
+create temp table perf_ids (k text primary key, v uuid);
+do $$
+declare
+  c uuid := gen_random_uuid();
+  ww uuid;
+  i int;
+  u uuid;
+  m uuid;
+  e uuid;
+begin
+  insert into public.companies (id, name, slug) values (c, 'Perf Co', 'perf-co');
+  insert into perf_ids values ('company', c);
+  insert into public.work_weeks (company_id, name, weekly_offs, is_default) values (c, 'Standard', '{"0": "all", "6": "all"}', true) returning id into ww;
+  insert into public.leave_types (company_id, name, code, paid, annual_quota) values (c, 'Casual leave', 'CL', true, 12), (c, 'Leave without pay', 'LWP', false, 0);
+  insert into public.attendance_settings (company_id, attendance_mode) values (c, 'punches') on conflict (company_id) do update set attendance_mode = 'punches';
+  for i in 1..500 loop
+    u := gen_random_uuid();
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+    values (u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'perf' || i || '@perf.local', '{}', now(), now());
+    insert into public.profiles (id, full_name, email) values (u, 'Person ' || i, 'perf' || i || '@perf.local') on conflict (id) do nothing;
+    insert into public.memberships (company_id, user_id, role)
+    values (c, u, case when i = 1 then 'admin' when i <= 51 then 'manager' else 'member' end::public.member_role) returning id into m;
+    insert into public.employees (company_id, membership_id, code, work_state, join_date, manager_id, work_week_id)
+    values (c, m, 'P' || lpad(i::text, 4, '0'), 'MH', '2025-01-01',
+            case when i = 1 then null when i <= 51 then (select id from public.employees where company_id = c and code = 'P0001')
+                 else (select id from public.employees where company_id = c and code = 'P' || lpad((2 + (i % 50))::text, 4, '0')) end, ww)
+    returning id into e;
+    if i in (1, 2, 60) then insert into perf_ids values ('u' || i, u); end if;
+  end loop;
+end $$;
+
+-- A year: Dec 2025 to Nov 2026.
+do $$
+declare
+  c uuid := (select v from perf_ids where k = 'company');
+  cat uuid;
+  proj uuid;
+  task uuid;
+  emp record;
+  ts uuid;
+begin
+  insert into public.time_categories (company_id, name) values (c, 'Meeting') on conflict do nothing;
+  select id into cat from public.time_categories where company_id = c limit 1;
+  -- 50 projects of 10 people, 20 tasks each.
+  for i in 0..49 loop
+    insert into public.projects (company_id, name, code, owner_id)
+    values (c, 'Project ' || i, 'PR' || i, (select id from public.employees where company_id = c and code = 'P' || lpad((2 + i)::text, 4, '0')))
+    returning id into proj;
+    insert into public.project_members (company_id, project_id, employee_id)
+    select c, proj, e.id from public.employees e where e.company_id = c and (substr(e.code, 2)::int % 50) = i;
+    insert into public.tasks (company_id, project_id, title, status, assignee_id, due_date, estimate_minutes, created_by)
+    select c, proj, 'Task ' || n, 'in_progress', (select pm.employee_id from public.project_members pm where pm.project_id = proj limit 1),
+           date '2026-01-01' + n * 15, 600, (select membership_id from public.employees where company_id = c and code = 'P0001')
+    from generate_series(1, 20) n;
+  end loop;
+
+  -- Weekly timesheets, a daily entry on a task of the person's project, two punches a day, days built, leave.
+  insert into public.timesheets (company_id, employee_id, week_start, status)
+  select c, e.id, w::date, 'approved'
+  from public.employees e, generate_series(date '2025-12-01', date '2026-11-23', interval '7 days') w
+  where e.company_id = c;
+
+  insert into public.time_entries (company_id, timesheet_id, employee_id, work_date, task_id, minutes)
+  select c, t.id, t.employee_id, d::date,
+         (select k.id from public.tasks k join public.project_members pm on pm.project_id = k.project_id
+          where pm.employee_id = t.employee_id order by k.title limit 1), 420
+  from public.timesheets t, generate_series(t.week_start, t.week_start + 4, interval '1 day') d
+  where t.company_id = c;
+
+  insert into public.attendance_punches (company_id, device_pin, employee_id, punched_at, direction, source)
+  select c, e.code, e.id, (d::date + time '09:00') at time zone 'Asia/Kolkata', 'in'::public.punch_direction, 'device'::public.punch_source
+  from public.employees e, generate_series(date '2025-12-01', date '2026-11-27', interval '1 day') d
+  where e.company_id = c and extract(isodow from d) < 6
+  union all
+  select c, e.code, e.id, (d::date + time '18:00') at time zone 'Asia/Kolkata', 'out'::public.punch_direction, 'device'::public.punch_source
+  from public.employees e, generate_series(date '2025-12-01', date '2026-11-27', interval '1 day') d
+  where e.company_id = c and extract(isodow from d) < 6;
+
+  insert into public.attendance_days (company_id, employee_id, date, first_in, last_out, worked_minutes, punch_count, status, is_exception)
+  select c, e.id, d::date, (d::date + time '09:00') at time zone 'Asia/Kolkata', (d::date + time '18:00') at time zone 'Asia/Kolkata', 540, 2,
+         case when extract(isodow from d) < 6 then 'present' else 'weekly_off' end::public.attendance_status, false
+  from public.employees e, generate_series(date '2025-12-01', date '2026-11-27', interval '1 day') d
+  where e.company_id = c;
+end $$;
+
+set local session_replication_role = origin;
+create or replace function pg_temp.as_user(p_user uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+create or replace function pg_temp.time_it(p_label text, p_sql text) returns void language plpgsql as $$
+declare
+  t0 timestamptz := clock_timestamp();
+  n bigint;
+begin
+  execute 'select count(*) from (' || p_sql || ') x' into n;
+  raise notice '% ms  %  (% rows)', lpad(round(extract(epoch from clock_timestamp() - t0) * 1000)::text, 6), p_label, n;
+end $$;
+grant select on perf_ids to authenticated;
+
+select count(*) as employees from public.employees where company_id = (select v from perf_ids where k = 'company');
+select count(*) as time_entries from public.time_entries where company_id = (select v from perf_ids where k = 'company');
+select count(*) as punches from public.attendance_punches where company_id = (select v from perf_ids where k = 'company');
+analyze;
+
+\echo '--- admin'
+select pg_temp.as_user((select v from perf_ids where k = 'u1'));
+select pg_temp.time_it('report_time, a year', $$ select * from public.report_time((select v from perf_ids where k = 'company'), '2025-12-01', '2026-11-30') $$);
+select pg_temp.time_it('report_attendance, a year', $$ select * from public.report_attendance((select v from perf_ids where k = 'company'), '2025-12-01', '2026-11-30') $$);
+select pg_temp.time_it('report_leave_balances', $$ select * from public.report_leave_balances((select v from perf_ids where k = 'company'), 2026) $$);
+select pg_temp.time_it('report_estimates', $$ select * from public.report_estimates((select v from perf_ids where k = 'company')) $$);
+select pg_temp.time_it('dashboard_admin', $$ select public.dashboard_admin((select v from perf_ids where k = 'company')) $$);
+select pg_temp.time_it('missing_days, 14 days', $$ select * from public.missing_days((select v from perf_ids where k = 'company'), '2026-11-14', '2026-11-27') $$);
+select pg_temp.time_it('attendance days for one date (daily view)', $$ select * from public.attendance_days where company_id = (select v from perf_ids where k = 'company') and date = '2026-11-20' $$);
+select pg_temp.time_it('time entries of a week (team view)', $$ select * from public.time_entries where company_id = (select v from perf_ids where k = 'company') and work_date between '2026-11-16' and '2026-11-22' $$);
+select pg_temp.time_it('company_directory', $$ select * from public.company_directory((select v from perf_ids where k = 'company')) $$);
+
+\echo '--- manager (10 reports)'
+select pg_temp.as_user((select v from perf_ids where k = 'u2'));
+select pg_temp.time_it('report_time, a year', $$ select * from public.report_time((select v from perf_ids where k = 'company'), '2025-12-01', '2026-11-30') $$);
+select pg_temp.time_it('attendance days for one date (daily view)', $$ select * from public.attendance_days where company_id = (select v from perf_ids where k = 'company') and date = '2026-11-20' $$);
+select pg_temp.time_it('time entries of a week (team view)', $$ select * from public.time_entries where company_id = (select v from perf_ids where k = 'company') and work_date between '2026-11-16' and '2026-11-22' $$);
+select pg_temp.time_it('missing_days, 14 days', $$ select * from public.missing_days((select v from perf_ids where k = 'company'), '2026-11-14', '2026-11-27') $$);
+
+\echo '--- member'
+select pg_temp.as_user((select v from perf_ids where k = 'u60'));
+select pg_temp.time_it('my attendance, a month', $$ select * from public.attendance_days where employee_id = public.my_employee_id((select v from perf_ids where k = 'company')) and date between '2026-11-01' and '2026-11-30' $$);
+select pg_temp.time_it('my time entries, a week', $$ select * from public.time_entries where employee_id = public.my_employee_id((select v from perf_ids where k = 'company')) and work_date between '2026-11-16' and '2026-11-22' $$);
+select pg_temp.time_it('all time entries I can see (RLS scan)', $$ select * from public.time_entries where company_id = (select v from perf_ids where k = 'company') $$);
+
+rollback;
