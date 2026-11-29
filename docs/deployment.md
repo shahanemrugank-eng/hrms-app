@@ -46,11 +46,12 @@ Settings → Branches: protect `main`, require pull requests and the CI checks t
 
 ## Migrations already applied to "HRMS"
 
-Modules 00–03 were applied with the Supabase connector, and `supabase_migrations.schema_migrations` records them
+Modules 00–04 were applied with the Supabase connector, and `supabase_migrations.schema_migrations` records them
 under the same version numbers as the files in `supabase/migrations`, so `supabase db push` will not re-run them.
 Storage buckets (`employee-documents`, `employee-photos`) are created by the app on first upload.
-Module 03 schedules a nightly `pg_cron` job (`hrms-leave-nightly`, 19:00 UTC) for leave credits and year end;
-check it in the Supabase dashboard under Integrations → Cron.
+Nightly `pg_cron` jobs: `hrms-leave-nightly` (19:00 UTC, leave credits and year end) and `hrms-task-reminders`
+(19:05 UTC, due-tomorrow reminders). Check them in the Supabase dashboard under Integrations → Cron.
+Storage buckets `task-attachments` (module 04) is also created by the app on first upload.
 
 ## How a change reaches staging
 

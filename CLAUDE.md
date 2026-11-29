@@ -99,6 +99,17 @@ docs/modules/             module specs
 - Supabase's API refuses `DELETE`/`UPDATE` without `WHERE` (pg-safeupdate): use `where true` in SQL functions.
 - Year-sensitive e2e tests: set the test company's leave year to start this month so dates stay in one leave year.
 
+## Work (module 04) — reuse, don't reinvent
+
+- `can_manage_project(project)` (admin or owner) and `can_see_project(project)` (plus members and support).
+  Module 05 time entries should attach to tasks/projects using these, and refuse closed projects.
+- Task field rules live in `private.tasks_guard` (owner/admin vs assignee); status rules (blocked reason,
+  `completed_at`) too. Don't duplicate them in TypeScript.
+- RLS gotcha: a policy that looks a row up through a function cannot see a row inserted by the same statement,
+  so `INSERT ... RETURNING` fails. Judge such rows by their own columns (see `projects_select`), and test
+  insert-and-return in pgTAP.
+- PL/pgSQL: a trigger shared by several tables must read fields via `to_jsonb(new) ->> 'col'`, not `NEW.col`.
+
 ## Commands
 
 `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:db` · `pnpm test:e2e` · `pnpm db:reset` · `pnpm db:new <name>` · `pnpm db:types`
