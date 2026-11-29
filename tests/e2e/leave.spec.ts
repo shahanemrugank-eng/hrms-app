@@ -64,8 +64,10 @@ test("apply, see days and balance, approve from the inbox, cancel", async ({ pag
   await signIn(page, co.memberEmail);
   await page.goto("/leave");
   await expect(page.getByLabel("CL available")).toHaveText("12");
-  await page.getByLabel("From").fill(from);
-  await page.getByLabel("To").fill(to);
+  // The day preview runs only once the form has hydrated: typing earlier can be reset by hydration.
+  await expect(page.getByTestId("days-counted")).toBeVisible();
+  await page.getByLabel("From", { exact: true }).fill(from);
+  await page.getByLabel("To", { exact: true }).fill(to);
   await expect(page.getByTestId("days-counted")).toHaveText("3");
   await expect(page.getByText("12 available → 9 after")).toBeVisible();
   await page.getByLabel("Reason (optional)").fill("Family trip");
