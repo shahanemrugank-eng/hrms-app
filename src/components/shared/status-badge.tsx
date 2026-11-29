@@ -1,0 +1,36 @@
+import { Badge } from "@/components/ui/badge";
+
+type Tone = "default" | "secondary" | "destructive" | "success" | "warning" | "outline";
+
+/**
+ * One colour per status, shared across modules. Add statuses here, not inline.
+ * Unknown statuses fall back to a neutral badge.
+ */
+const tones: Record<string, Tone> = {
+  active: "success",
+  approved: "success",
+  done: "success",
+  invited: "secondary",
+  draft: "secondary",
+  todo: "secondary",
+  submitted: "warning",
+  pending: "warning",
+  in_progress: "warning",
+  in_review: "warning",
+  on_hold: "warning",
+  rejected: "destructive",
+  blocked: "destructive",
+  suspended: "destructive",
+  inactive: "outline",
+  cancelled: "outline",
+  closed: "outline",
+};
+
+export function statusLabel(status: string): string {
+  const s = status.replace(/_/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+export function StatusBadge({ status, label }: { status: string; label?: string }) {
+  return <Badge variant={tones[status] ?? "outline"}>{label ?? statusLabel(status)}</Badge>;
+}

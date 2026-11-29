@@ -1,0 +1,51 @@
+# Staging deployment
+
+Staging = a Vercel project + a Supabase project in **Mumbai (ap-south-1)**. `main` deploys to staging automatically.
+
+## One-time setup (by hand)
+
+### 1. Supabase staging project
+
+1. supabase.com → New project → name `hrms-staging`, region **South Asia (Mumbai)**, strong DB password (save it in your password manager).
+2. Authentication → Sign In / Providers: turn **off** "Allow new users to sign up". Email provider on.
+3. Authentication → Multi-Factor: enable **TOTP**.
+4. Authentication → URL Configuration: Site URL = your Vercel staging URL; add `https://<staging-domain>/**` to redirect URLs.
+5. Project Settings → API: copy the Project URL, the anon/publishable key and the service-role/secret key.
+6. Note the project ref (the `xxxx` in `https://xxxx.supabase.co`).
+7. Account → Access Tokens: create a token for GitHub Actions.
+
+### 2. GitHub repository
+
+Settings → Environments → New environment `staging`, then add secrets:
+
+| Secret                         | Value                          |
+| ------------------------------ | ------------------------------ |
+| `SUPABASE_ACCESS_TOKEN`        | the access token from step 1.7 |
+| `SUPABASE_STAGING_PROJECT_REF` | the project ref                |
+| `SUPABASE_STAGING_DB_PASSWORD` | the database password          |
+
+Settings → Branches: protect `main`, require pull requests and the CI checks to pass.
+
+### 3. Vercel project
+
+1. vercel.com → Add New → Project → import this repository. Framework: Next.js. Install command: `pnpm install`.
+2. Settings → Git: Production Branch = `main` (this project _is_ staging; production will be a separate project later).
+3. Settings → Functions: region **Mumbai (bom1)**, next to the database.
+4. Settings → Environment Variables (Production and Preview):
+
+| Variable                        | Value                                                      |
+| ------------------------------- | ---------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`      | Supabase Project URL                                       |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon / publishable key                                     |
+| `SUPABASE_SERVICE_ROLE_KEY`     | service-role / secret key (**not** exposed to the browser) |
+| `NEXT_PUBLIC_APP_URL`           | the staging URL, e.g. `https://hrms-staging.vercel.app`    |
+| `NEXT_PUBLIC_DEFAULT_TIMEZONE`  | `Asia/Kolkata`                                             |
+
+## How a change reaches staging
+
+1. Open a pull request → CI runs lint, typecheck, unit, database and e2e tests and a secret scan.
+2. Merge to `main` → Vercel builds and deploys; if `supabase/migrations` changed, the _Staging database_ workflow runs `supabase db push`.
+3. Check `https://<staging-domain>/api/health` — `commit` shows the deployed SHA.
+
+Migrations are additive and must be backwards compatible with the previous deploy, because the database
+and the app deploy independently.
