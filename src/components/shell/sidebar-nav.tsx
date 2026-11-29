@@ -18,6 +18,8 @@ import {
   Scale,
   ScrollText,
   Shield,
+  Tag,
+  Timer,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -43,6 +45,8 @@ const icons: Record<NavIcon, LucideIcon> = {
   list: List,
   scale: Scale,
   kanban: KanbanSquare,
+  timer: Timer,
+  tag: Tag,
 };
 
 export interface NavSection {

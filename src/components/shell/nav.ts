@@ -16,7 +16,9 @@ export type NavIcon =
   | "check"
   | "list"
   | "scale"
-  | "kanban";
+  | "kanban"
+  | "timer"
+  | "tag";
 
 export interface NavItem {
   href: string;
@@ -29,6 +31,7 @@ export interface NavItem {
 /** Company menu. Each module adds its entries when it ships. */
 export const companyNav: NavItem[] = [
   { href: "/", label: "Home", icon: "home" },
+  { href: "/time", label: "Time", icon: "timer", capability: "time.log" },
   { href: "/leave", label: "Leave", icon: "plane", capability: "leave.apply" },
   { href: "/approvals", label: "Approvals", icon: "check", capability: "approvals.view" },
   { href: "/work", label: "Work", icon: "kanban", capability: "work.view" },
@@ -43,6 +46,7 @@ export const settingsNav: NavItem[] = [
   { href: "/settings/departments", label: "Departments", icon: "layers", capability: "people.manage" },
   { href: "/settings/work-weeks", label: "Work weeks", icon: "clock", capability: "calendar.manage" },
   { href: "/settings/leave-types", label: "Leave types", icon: "list", capability: "leave.manage" },
+  { href: "/settings/time-categories", label: "Time categories", icon: "tag", capability: "time.categories" },
   { href: "/settings/leave-balances", label: "Leave balances", icon: "scale", capability: "leave.manage" },
   { href: "/settings/company", label: "Company settings", icon: "building", capability: "company.settings" },
   { href: "/settings/audit", label: "Audit log", icon: "scroll", capability: "audit.read" },

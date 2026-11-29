@@ -44,15 +44,25 @@ const cellSchema = z
   .refine((c) => !!c.task_id !== !!c.category_id, "Each cell needs a task or a category");
 
 /** Save changed cells of a week in one transaction (all or nothing). */
-export async function saveWeek(companyId: string, weekStart: string, cells: unknown): Promise<ActionResult<{ timesheetId: string }>> {
+export async function saveWeek(
+  companyId: string,
+  weekStart: string,
+  cells: unknown,
+): Promise<ActionResult<{ timesheetId: string }>> {
   const parsed = z.array(cellSchema).max(500).safeParse(cells);
   if (!parsed.success || !isoDate.safeParse(weekStart).success) return fail("Some cells are not valid.");
   try {
     const { supabase } = await member(companyId);
-    const { data: timesheetId, error } = await supabase.rpc("my_timesheet", { p_company: companyId, p_week_start: weekStart });
+    const { data: timesheetId, error } = await supabase.rpc("my_timesheet", {
+      p_company: companyId,
+      p_week_start: weekStart,
+    });
     if (error) return fail(friendlyError(error));
     if (parsed.data.length) {
-      const { error: saveError } = await supabase.rpc("save_time_cells", { p_timesheet: timesheetId, p_cells: parsed.data });
+      const { error: saveError } = await supabase.rpc("save_time_cells", {
+        p_timesheet: timesheetId,
+        p_cells: parsed.data,
+      });
       if (saveError) return fail(friendlyError(saveError), errorHint(saveError));
     }
     revalidatePath("/time");
@@ -67,7 +77,11 @@ export async function submitWeek(companyId: string, timesheetId: string): Promis
     const { supabase, session } = await member(companyId);
     const { error } = await supabase.rpc("submit_timesheet", { p_timesheet: timesheetId });
     if (error) return fail(friendlyError(error), errorHint(error));
-    const { data: sheet } = await supabase.from("timesheets").select("approver_id, week_start").eq("id", timesheetId).single();
+    const { data: sheet } = await supabase
+      .from("timesheets")
+      .select("approver_id, week_start")
+      .eq("id", timesheetId)
+      .single();
     const approver = await userOfMembership(sheet?.approver_id ?? null);
     if (approver && sheet) {
       await notify({
@@ -97,7 +111,12 @@ export async function withdrawWeek(companyId: string, timesheetId: string): Prom
   return ok(undefined, "Week withdrawn; you can edit it again");
 }
 
-export async function decideTimesheet(companyId: string, timesheetId: string, approve: boolean, note: string): Promise<ActionResult> {
+export async function decideTimesheet(
+  companyId: string,
+  timesheetId: string,
+  approve: boolean,
+  note: string,
+): Promise<ActionResult> {
   try {
     const { supabase } = await member(companyId);
     const { error } = await supabase.rpc("decide_timesheet", {
@@ -106,7 +125,11 @@ export async function decideTimesheet(companyId: string, timesheetId: string, ap
       p_note: note.trim() || undefined,
     });
     if (error) return fail(friendlyError(error));
-    const { data: sheet } = await supabase.from("timesheets").select("employee_id, week_start").eq("id", timesheetId).single();
+    const { data: sheet } = await supabase
+      .from("timesheets")
+      .select("employee_id, week_start")
+      .eq("id", timesheetId)
+      .single();
     if (sheet) {
       const user = await userOfEmployee(sheet.employee_id);
       if (user) {
@@ -131,7 +154,11 @@ export async function requestCorrection(companyId: string, weekStart: string, re
   if (!r.success) return fail(firstIssue(r.error));
   try {
     const { supabase } = await member(companyId);
-    const { error } = await supabase.rpc("request_time_correction", { p_company: companyId, p_week_start: weekStart, p_reason: r.data });
+    const { error } = await supabase.rpc("request_time_correction", {
+      p_company: companyId,
+      p_week_start: weekStart,
+      p_reason: r.data,
+    });
     if (error) return fail(friendlyError(error));
   } catch (error) {
     return fail(friendlyError(error));
@@ -140,7 +167,12 @@ export async function requestCorrection(companyId: string, weekStart: string, re
   return ok(undefined, "Correction requested");
 }
 
-export async function decideCorrection(companyId: string, requestId: string, approve: boolean, note: string): Promise<ActionResult> {
+export async function decideCorrection(
+  companyId: string,
+  requestId: string,
+  approve: boolean,
+  note: string,
+): Promise<ActionResult> {
   try {
     const { supabase } = await member(companyId);
     const { error } = await supabase.rpc("decide_time_correction", {
@@ -149,7 +181,11 @@ export async function decideCorrection(companyId: string, requestId: string, app
       p_note: note.trim() || undefined,
     });
     if (error) return fail(friendlyError(error));
-    const { data: req } = await supabase.from("correction_requests").select("employee_id, week_start").eq("id", requestId).single();
+    const { data: req } = await supabase
+      .from("correction_requests")
+      .select("employee_id, week_start")
+      .eq("id", requestId)
+      .single();
     if (req) {
       const user = await userOfEmployee(req.employee_id);
       if (user) {
@@ -210,7 +246,10 @@ export async function stopTimer(
 ): Promise<ActionResult<number>> {
   try {
     const { supabase } = await member(companyId);
-    const { data, error } = await supabase.rpc("stop_timer", { p_company: companyId, p_segments: segments ?? undefined });
+    const { data, error } = await supabase.rpc("stop_timer", {
+      p_company: companyId,
+      p_segments: segments ?? undefined,
+    });
     if (error) return fail(friendlyError(error), errorHint(error));
     revalidatePath("/", "layout");
     return ok(data ?? 0, `Logged ${Math.floor((data ?? 0) / 60)}:${String((data ?? 0) % 60).padStart(2, "0")}`);
@@ -285,7 +324,12 @@ export async function revokeAbsence(companyId: string, absenceId: string, reason
 
 // Categories (admins) -----------------------------------------------------------------------------
 
-export async function saveCategory(companyId: string, id: string | null, name: string, active: boolean): Promise<ActionResult> {
+export async function saveCategory(
+  companyId: string,
+  id: string | null,
+  name: string,
+  active: boolean,
+): Promise<ActionResult> {
   const n = z.string().trim().min(1, "Enter a name").max(60).safeParse(name);
   if (!n.success) return fail(firstIssue(n.error));
   try {
