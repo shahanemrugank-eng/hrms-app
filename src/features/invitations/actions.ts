@@ -80,15 +80,30 @@ export async function createAccountAndAccept(_prev: ActionResult | null, form: F
 
   const admin = createAdminClient();
   const { data: existing } = await admin.from("profiles").select("id").eq("email", invitation.email).maybeSingle();
-  if (existing) return fail("You already have an account. Sign in to accept this invitation.");
-
-  const { error: createError } = await admin.auth.admin.createUser({
-    email: invitation.email,
-    password: parsed.data.password,
-    email_confirm: true,
-    user_metadata: { full_name: parsed.data.fullName },
-  });
-  if (createError) return fail(friendlyError(createError, "We could not create your account."));
+  if (existing) {
+    // Added as an employee before they had an account: the account exists but has never been used.
+    // Holding this invitation lets them choose its password, once.
+    const { data: found } = await admin.auth.admin.getUserById(existing.id);
+    const user = found?.user;
+    if (!user || user.last_sign_in_at || user.app_metadata?.provisioned !== true) {
+      return fail("You already have an account. Sign in to accept this invitation.");
+    }
+    const { error: updateError } = await admin.auth.admin.updateUserById(existing.id, {
+      password: parsed.data.password,
+      user_metadata: { full_name: parsed.data.fullName },
+      app_metadata: { provisioned: false },
+    });
+    if (updateError) return fail(friendlyError(updateError, "We could not set up your account."));
+    await admin.from("profiles").update({ full_name: parsed.data.fullName }).eq("id", existing.id);
+  } else {
+    const { error: createError } = await admin.auth.admin.createUser({
+      email: invitation.email,
+      password: parsed.data.password,
+      email_confirm: true,
+      user_metadata: { full_name: parsed.data.fullName },
+    });
+    if (createError) return fail(friendlyError(createError, "We could not create your account."));
+  }
 
   const { error: signInError } = await supabase.auth.signInWithPassword({
     email: invitation.email,

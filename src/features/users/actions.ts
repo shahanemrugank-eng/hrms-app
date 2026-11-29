@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { fail, friendlyError, ok, type ActionResult } from "@/lib/action";
+import { errorHint, fail, friendlyError, ok, type ActionResult } from "@/lib/action";
 import { requireCapability } from "@/lib/auth/require";
 import { ROLE_LABELS, ROLES, type Role } from "@/lib/capabilities";
 import { notify } from "@/lib/notify";
@@ -87,21 +87,27 @@ export async function changeRole(companyId: string, membershipId: string, role: 
   return ok(undefined, "Role updated");
 }
 
-/** Deactivate or reactivate. Users are never deleted. */
+/**
+ * Deactivate or reactivate. Users are never deleted. Deactivating someone with direct reports fails
+ * with code "has_reports" until a replacement manager is given.
+ */
 export async function setMemberStatus(
   companyId: string,
   membershipId: string,
   status: "active" | "inactive",
+  replacementEmployeeId?: string,
 ): Promise<ActionResult> {
   if (status !== "active" && status !== "inactive") return fail("Invalid status.");
   try {
     const { supabase } = await requireCapability(companyId, "people.manage");
-    const { error } = await supabase
-      .from("memberships")
-      .update({ status })
-      .eq("id", membershipId)
-      .eq("company_id", companyId);
-    if (error) return fail(friendlyError(error));
+    const { error } =
+      status === "inactive"
+        ? await supabase.rpc("deactivate_member", {
+            p_membership_id: membershipId,
+            p_replacement_employee: replacementEmployeeId || undefined,
+          })
+        : await supabase.from("memberships").update({ status }).eq("id", membershipId).eq("company_id", companyId);
+    if (error) return fail(friendlyError(error), errorHint(error));
   } catch (error) {
     return fail(friendlyError(error));
   }

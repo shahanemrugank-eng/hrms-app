@@ -1,12 +1,20 @@
 /** Every server action returns one of these. Never throw raw database errors at users. */
-export type ActionResult<T = undefined> = { ok: true; data: T; message?: string } | { ok: false; error: string };
+export type ActionResult<T = undefined> =
+  | { ok: true; data: T; message?: string }
+  | { ok: false; error: string; /** machine-readable reason, e.g. "has_reports" */ code?: string };
 
 export function ok<T = undefined>(data?: T, message?: string): ActionResult<T> {
   return { ok: true, data: data as T, message };
 }
 
-export function fail(error: string): ActionResult<never> {
-  return { ok: false, error };
+export function fail(error: string, code?: string): ActionResult<never> {
+  return { ok: false, error, code };
+}
+
+/** The `hint` our SQL guards attach (e.g. "has_reports", "last_admin", "reporting_loop"). */
+export function errorHint(error: unknown): string | undefined {
+  const hint = (error as { hint?: unknown } | null)?.hint;
+  return typeof hint === "string" ? hint : undefined;
 }
 
 export class ForbiddenError extends Error {
