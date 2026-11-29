@@ -632,6 +632,53 @@ begin
 end;
 $$;
 
+-- Save grid changes in one transaction: all cells or none. Runs as the caller (SECURITY INVOKER), so
+-- row-level security and the entry guard apply exactly as for direct writes.
+-- p_cells: [{"task_id"|"category_id": uuid, "work_date": "2026-11-23", "minutes": 90 (0 = clear), "note": "..."}]
+create or replace function public.save_time_cells(p_timesheet uuid, p_cells jsonb)
+returns int
+language plpgsql
+volatile
+security invoker
+set search_path = ''
+as $$
+declare
+  v_sheet public.timesheets;
+  v_count int := 0;
+  c record;
+begin
+  select * into v_sheet from public.timesheets where id = p_timesheet;
+  if not found then
+    raise exception 'Timesheet not found' using errcode = 'P0002';
+  end if;
+  if jsonb_typeof(p_cells) <> 'array' or jsonb_array_length(p_cells) > 500 then
+    raise exception 'Send at most 500 cells' using errcode = 'P0001';
+  end if;
+  for c in
+    select * from jsonb_to_recordset(p_cells) as x(task_id uuid, category_id uuid, work_date date, minutes int, note text)
+  loop
+    if (c.task_id is null) = (c.category_id is null) then
+      raise exception 'Each cell needs a task or a category' using errcode = 'P0001';
+    end if;
+    if coalesce(c.minutes, 0) = 0 then
+      delete from public.time_entries
+      where timesheet_id = p_timesheet and work_date = c.work_date
+        and coalesce(task_id, category_id) = coalesce(c.task_id, c.category_id);
+    else
+      insert into public.time_entries (company_id, timesheet_id, employee_id, work_date, task_id, category_id, minutes, note)
+      values (v_sheet.company_id, p_timesheet, v_sheet.employee_id, c.work_date, c.task_id, c.category_id, c.minutes,
+              nullif(trim(c.note), ''))
+      on conflict (employee_id, work_date, coalesce(task_id, category_id))
+      do update set minutes = excluded.minutes, note = excluded.note
+      where public.time_entries.minutes is distinct from excluded.minutes
+         or public.time_entries.note is distinct from excluded.note;
+    end if;
+    v_count := v_count + 1;
+  end loop;
+  return v_count;
+end;
+$$;
+
 -------------------------------------------------------------------------------
 -- Timer
 -------------------------------------------------------------------------------
@@ -896,14 +943,16 @@ revoke execute on function
   public.withdraw_timesheet(uuid), public.decide_timesheet(uuid, boolean, text),
   public.request_time_correction(uuid, date, text), public.decide_time_correction(uuid, boolean, text),
   public.start_timer(uuid, uuid, uuid), public.timer_preview(uuid), public.stop_timer(uuid, jsonb), public.discard_timer(uuid),
-  public.missing_days(uuid, date, date), public.confirm_absence(uuid, date, numeric, text), public.revoke_absence(uuid, text)
+  public.missing_days(uuid, date, date), public.confirm_absence(uuid, date, numeric, text), public.revoke_absence(uuid, text),
+  public.save_time_cells(uuid, jsonb)
   from public, anon;
 grant execute on function
   public.expected_minutes(uuid, date, date), public.my_timesheet(uuid, date), public.submit_timesheet(uuid),
   public.withdraw_timesheet(uuid), public.decide_timesheet(uuid, boolean, text),
   public.request_time_correction(uuid, date, text), public.decide_time_correction(uuid, boolean, text),
   public.start_timer(uuid, uuid, uuid), public.timer_preview(uuid), public.stop_timer(uuid, jsonb), public.discard_timer(uuid),
-  public.missing_days(uuid, date, date), public.confirm_absence(uuid, date, numeric, text), public.revoke_absence(uuid, text)
+  public.missing_days(uuid, date, date), public.confirm_absence(uuid, date, numeric, text), public.revoke_absence(uuid, text),
+  public.save_time_cells(uuid, jsonb)
   to authenticated;
 grant execute on all functions in schema public to service_role;
 

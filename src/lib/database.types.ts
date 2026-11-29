@@ -3,6 +3,71 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      absences: {
+        Row: {
+          company_id: string;
+          confirmed_by: string;
+          created_at: string;
+          date: string;
+          employee_id: string;
+          fraction: number;
+          id: string;
+          reason: string;
+          revoke_reason: string | null;
+          revoked_at: string | null;
+          revoked_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          confirmed_by: string;
+          created_at?: string;
+          date: string;
+          employee_id: string;
+          fraction: number;
+          id?: string;
+          reason: string;
+          revoke_reason?: string | null;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+        };
+        Update: {
+          company_id?: string;
+          confirmed_by?: string;
+          created_at?: string;
+          date?: string;
+          employee_id?: string;
+          fraction?: number;
+          id?: string;
+          reason?: string;
+          revoke_reason?: string | null;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "absences_confirmed_by_company_id_fkey";
+            columns: ["confirmed_by", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "absences_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "absences_revoked_by_company_id_fkey";
+            columns: ["revoked_by", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
       announcements: {
         Row: {
           body: string;
@@ -145,6 +210,71 @@ export type Database = {
             columns: ["fallback_approver_id", "id"];
             isOneToOne: false;
             referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      correction_requests: {
+        Row: {
+          approver_id: string;
+          company_id: string;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          employee_id: string;
+          id: string;
+          reason: string;
+          status: Database["public"]["Enums"]["correction_status"];
+          week_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approver_id: string;
+          company_id: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          employee_id: string;
+          id?: string;
+          reason: string;
+          status?: Database["public"]["Enums"]["correction_status"];
+          week_start: string;
+        };
+        Update: {
+          approver_id?: string;
+          company_id?: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          employee_id?: string;
+          id?: string;
+          reason?: string;
+          status?: Database["public"]["Enums"]["correction_status"];
+          week_start?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "correction_requests_approver_id_company_id_fkey";
+            columns: ["approver_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "correction_requests_decided_by_company_id_fkey";
+            columns: ["decided_by", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "correction_requests_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
             referencedColumns: ["id", "company_id"];
           },
         ];
@@ -1264,6 +1394,232 @@ export type Database = {
           },
         ];
       };
+      time_categories: {
+        Row: {
+          active: boolean;
+          company_id: string;
+          created_at: string;
+          id: string;
+          name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "time_categories_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      time_entries: {
+        Row: {
+          category_id: string | null;
+          company_id: string;
+          created_at: string;
+          employee_id: string;
+          id: string;
+          minutes: number;
+          note: string | null;
+          task_id: string | null;
+          timesheet_id: string;
+          updated_at: string;
+          work_date: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id?: string | null;
+          company_id: string;
+          created_at?: string;
+          employee_id: string;
+          id?: string;
+          minutes: number;
+          note?: string | null;
+          task_id?: string | null;
+          timesheet_id: string;
+          updated_at?: string;
+          work_date: string;
+        };
+        Update: {
+          category_id?: string | null;
+          company_id?: string;
+          created_at?: string;
+          employee_id?: string;
+          id?: string;
+          minutes?: number;
+          note?: string | null;
+          task_id?: string | null;
+          timesheet_id?: string;
+          updated_at?: string;
+          work_date?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "time_entries_category_id_company_id_fkey";
+            columns: ["category_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "time_categories";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "time_entries_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "time_entries_task_id_company_id_fkey";
+            columns: ["task_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "time_entries_timesheet_id_company_id_fkey";
+            columns: ["timesheet_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "timesheets";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      timers: {
+        Row: {
+          category_id: string | null;
+          company_id: string;
+          employee_id: string;
+          started_at: string;
+          task_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id?: string | null;
+          company_id: string;
+          employee_id: string;
+          started_at?: string;
+          task_id?: string | null;
+        };
+        Update: {
+          category_id?: string | null;
+          company_id?: string;
+          employee_id?: string;
+          started_at?: string;
+          task_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "timers_category_id_company_id_fkey";
+            columns: ["category_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "time_categories";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "timers_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "timers_task_id_company_id_fkey";
+            columns: ["task_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      timesheets: {
+        Row: {
+          approver_id: string | null;
+          company_id: string;
+          correction_open: boolean;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          employee_id: string;
+          id: string;
+          status: Database["public"]["Enums"]["timesheet_status"];
+          submitted_at: string | null;
+          updated_at: string;
+          week_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approver_id?: string | null;
+          company_id: string;
+          correction_open?: boolean;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          employee_id: string;
+          id?: string;
+          status?: Database["public"]["Enums"]["timesheet_status"];
+          submitted_at?: string | null;
+          updated_at?: string;
+          week_start: string;
+        };
+        Update: {
+          approver_id?: string | null;
+          company_id?: string;
+          correction_open?: boolean;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          employee_id?: string;
+          id?: string;
+          status?: Database["public"]["Enums"]["timesheet_status"];
+          submitted_at?: string | null;
+          updated_at?: string;
+          week_start?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "timesheets_approver_id_company_id_fkey";
+            columns: ["approver_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "timesheets_decided_by_company_id_fkey";
+            columns: ["decided_by", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "timesheets_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
       work_weeks: {
         Row: {
           company_id: string;
@@ -1355,8 +1711,22 @@ export type Database = {
           work_week_id: string;
         }[];
       };
+      confirm_absence: {
+        Args: { p_date: string; p_employee: string; p_fraction: number; p_reason: string };
+        Returns: string;
+      };
       deactivate_member: { Args: { p_membership_id: string; p_replacement_employee?: string }; Returns: undefined };
       decide_leave: { Args: { p_approve: boolean; p_note?: string; p_request: string }; Returns: undefined };
+      decide_time_correction: { Args: { p_approve: boolean; p_note?: string; p_request: string }; Returns: undefined };
+      decide_timesheet: { Args: { p_approve: boolean; p_note?: string; p_timesheet: string }; Returns: undefined };
+      discard_timer: { Args: { p_company: string }; Returns: undefined };
+      expected_minutes: {
+        Args: { p_employee: string; p_from: string; p_to: string };
+        Returns: {
+          day: string;
+          minutes: number;
+        }[];
+      };
       get_invitation: {
         Args: { p_token: string };
         Returns: {
@@ -1406,6 +1776,17 @@ export type Database = {
         }[];
       };
       manages: { Args: { p_employee_id: string }; Returns: boolean };
+      missing_days: {
+        Args: { p_company: string; p_from: string; p_to: string };
+        Returns: {
+          absence: boolean;
+          day: string;
+          employee_id: string;
+          expected: number;
+          full_name: string;
+          logged: number;
+        }[];
+      };
       my_companies: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1419,6 +1800,7 @@ export type Database = {
       };
       my_employee_id: { Args: { p_company_id: string }; Returns: string };
       my_role: { Args: { p_company_id: string }; Returns: Database["public"]["Enums"]["member_role"] };
+      my_timesheet: { Args: { p_company: string; p_week_start: string }; Returns: string };
       platform_company_overview: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1437,9 +1819,15 @@ export type Database = {
         Args: { p_action: string; p_company_id: string; p_details?: Json; p_entity: string; p_entity_id?: string };
         Returns: undefined;
       };
+      request_time_correction: { Args: { p_company: string; p_reason: string; p_week_start: string }; Returns: string };
+      revoke_absence: { Args: { p_absence: string; p_reason: string }; Returns: undefined };
       run_leave_accrual: { Args: { p_as_of?: string; p_company: string }; Returns: number };
       run_leave_year_end: { Args: { p_closing_year: number; p_company: string }; Returns: number };
+      save_time_cells: { Args: { p_cells: Json; p_timesheet: string }; Returns: number };
       set_default_work_week: { Args: { p_work_week_id: string }; Returns: undefined };
+      start_timer: { Args: { p_category?: string; p_company: string; p_task?: string }; Returns: undefined };
+      stop_timer: { Args: { p_company: string; p_segments?: Json }; Returns: number };
+      submit_timesheet: { Args: { p_timesheet: string }; Returns: undefined };
       team_leave: {
         Args: { p_company: string; p_from: string; p_to: string };
         Returns: {
@@ -1460,10 +1848,19 @@ export type Database = {
           overdue_tasks: number;
         }[];
       };
+      timer_preview: {
+        Args: { p_company: string };
+        Returns: {
+          minutes: number;
+          work_date: string;
+        }[];
+      };
+      withdraw_timesheet: { Args: { p_timesheet: string }; Returns: undefined };
       working_days: { Args: { p_employee_id: string; p_from: string; p_to: string }; Returns: string[] };
     };
     Enums: {
       company_status: "active" | "suspended";
+      correction_status: "submitted" | "approved" | "rejected";
       leave_accrual: "yearly" | "monthly";
       leave_ledger_kind: "opening" | "accrual" | "debit" | "reversal" | "carry_forward" | "lapse" | "adjustment";
       leave_status: "submitted" | "approved" | "rejected" | "cancelled";
@@ -1472,6 +1869,7 @@ export type Database = {
       project_status: "active" | "on_hold" | "closed";
       task_priority: "low" | "medium" | "high";
       task_status: "todo" | "in_progress" | "in_review" | "done" | "blocked";
+      timesheet_status: "draft" | "submitted" | "approved" | "returned";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1580,6 +1978,7 @@ export const Constants = {
   public: {
     Enums: {
       company_status: ["active", "suspended"],
+      correction_status: ["submitted", "approved", "rejected"],
       leave_accrual: ["yearly", "monthly"],
       leave_ledger_kind: ["opening", "accrual", "debit", "reversal", "carry_forward", "lapse", "adjustment"],
       leave_status: ["submitted", "approved", "rejected", "cancelled"],
@@ -1588,6 +1987,7 @@ export const Constants = {
       project_status: ["active", "on_hold", "closed"],
       task_priority: ["low", "medium", "high"],
       task_status: ["todo", "in_progress", "in_review", "done", "blocked"],
+      timesheet_status: ["draft", "submitted", "approved", "returned"],
     },
   },
 } as const;

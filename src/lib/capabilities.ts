@@ -20,6 +20,10 @@ export const CAPABILITIES = {
   // Projects: the database decides who sees which project; these only shape the UI.
   "work.view": ["admin", "manager", "member"],
   "projects.create": ["admin", "manager"],
+  "time.log": ["admin", "manager", "member"],
+  "time.team": ["admin", "manager"],
+  "time.absences": ["admin"],
+  "time.categories": ["admin"],
   "company.settings": ["admin"],
   "people.manage": ["admin"],
   "audit.read": ["admin"],
@@ -38,6 +42,7 @@ export const SUPPORT_VIEWABLE: readonly Capability[] = [
   "calendar.manage",
   "announcements.read",
   "work.view",
+  "time.team",
 ];
 
 export function can(role: Role | null | undefined, capability: Capability): boolean {

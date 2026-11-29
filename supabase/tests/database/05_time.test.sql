@@ -3,7 +3,7 @@
 -- half-day leave change expected hours), plus the rules around them.
 begin;
 \ir ../helpers/setup.psql
-select plan(36);
+select plan(38);
 
 -- Dates relative to "today" in company A (Asia/Kolkata), so the 7-day rule is testable on any day.
 create temp table d as
@@ -65,6 +65,17 @@ update public.projects set status = 'closed' where code = 'SEC';
 select throws_ok($$ insert into public.time_entries (company_id, timesheet_id, employee_id, work_date, task_id, minutes)
   values (tests.id('a'), tests.id('ts_mgr'), tests.id('e_a_manager'), (select today from d), tests.id('t_sec'), 30) $$,
   '23514', 'This project is closed', 'not on a closed project, even for its owner');
+
+-- The grid saves all cells or none.
+select tests.login('a_member', 'aal1');
+select throws_ok(
+  $$ select public.save_time_cells(tests.id('ts_now'), jsonb_build_array(
+       jsonb_build_object('category_id', pg_temp.cat('Training'), 'work_date', (select this_week from d), 'minutes', 30),
+       jsonb_build_object('category_id', pg_temp.cat('Admin'), 'work_date', (select today from d) + 1, 'minutes', 30))) $$,
+  '23514', null, 'one bad cell (a future date) rejects the save');
+select is((select count(*)::int from public.time_entries e join public.time_categories c on c.id = e.category_id
+           where e.timesheet_id = tests.id('ts_now') and c.name = 'Training'), 0, 'and nothing from it is kept');
+select tests.login('a_manager', 'aal1');
 
 -- Nobody logs time for someone else.
 select throws_ok($$ insert into public.time_entries (company_id, timesheet_id, employee_id, work_date, category_id, minutes)
