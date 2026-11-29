@@ -19,16 +19,21 @@ src/
     ui/                   shadcn primitives (generated style; edit sparingly)
     shell/                left menu, top bar, phone drawer, nav config
     shared/               data table, page header, empty/loading/error states, status badge, confirm dialog
-  features/<module>/      a module's server actions, queries, components, schemas (from module 01 on)
+  features/<module>/      a module's server actions and schemas (auth, invitations, users, company, platform…)
   lib/
     env/                  Zod-validated environment (client.ts, server.ts)
     supabase/             client.ts (browser), server.ts (user, RLS), admin.ts (service role, server only)
+    auth/                 session (who, MFA, companies, active company), requireCapability, shell data
+    capabilities.ts       role → capability map
+    audit.ts, notify.ts, email.ts, action.ts (ActionResult + friendlyError)
     dates/                company time-zone helpers — the only place dates are converted
     money/                Decimal + INR formatting — never use JS numbers for money
 supabase/
   migrations/             timestamped SQL; never edit a migration that has reached staging
   tests/database/         pgTAP tests, run by `pnpm test:db`
+  tests/helpers/          shared pgTAP fixture (setup.psql: not run as a test itself)
   seed.sql                local demo data only
+scripts/                  one-off server scripts (create-super-admin.ts)
 tests/e2e/                Playwright
 docs/modules/             module specs
 ```
@@ -48,8 +53,25 @@ docs/modules/             module specs
 - No secrets in the repo. Only `.env.example` is committed. New variables go in `src/lib/env/schema.ts` and `.env.example`.
 - Users are deactivated, never deleted. Business records are archived or reversed, not deleted.
 
+## Access (module 01) — reuse, don't reinvent
+
+- SQL helpers (public, `security definer`): `is_platform_admin()`, `my_role(company_id)`, `is_member(company_id)`,
+  `is_company_admin(company_id)`, `has_support_access(company_id)`, `can_read_company(company_id)`.
+  `my_role` only counts an ACTIVE membership in an ACTIVE company, and admin powers need two-step sign-in (aal2).
+- New company table policy pattern: select `using (public.can_read_company(company_id))` (members + read-only support);
+  writes `using/with check (public.is_member(company_id) ...)` — never `has_support_access` on a write.
+- Privileges: `revoke all ... from anon, authenticated`, then grant `select` and only the columns users may write.
+- Audit: attach `private.audit_row('<masked cols>')` as an AFTER trigger on every new table (same transaction).
+  `audit()` in `src/lib/audit.ts` is only for events with no row change.
+- `notify()` in `src/lib/notify.ts`: in-app + email; the email carries a link only.
+- Server actions: `requireCapability(companyId, "<cap>")` first; add capabilities to `src/lib/capabilities.ts`.
+  Pages: `requireCompanyPage("<cap>", path)`. Support mode (`company.supportMode`) is read-only: hide write controls.
+- Database tests: include `\ir ../helpers/setup.psql` for the two-company fixture and `tests.login(...)`.
+  Every new company-scoped table needs a company B row in the fixture, or `01_tenant_isolation` fails on purpose.
+- After a migration: `pnpm db:types` to regenerate `src/lib/database.types.ts`.
+
 ## Commands
 
-`pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:db` · `pnpm test:e2e` · `pnpm db:reset` · `pnpm db:new <name>`
+`pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:db` · `pnpm test:e2e` · `pnpm db:reset` · `pnpm db:new <name>` · `pnpm db:types`
 
 Before pushing: `pnpm lint && pnpm typecheck && pnpm test && pnpm test:db`.

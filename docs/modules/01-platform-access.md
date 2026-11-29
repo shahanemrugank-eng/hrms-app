@@ -46,13 +46,13 @@ platform console (companies, status, invite admin, user counts, platform audit),
 company settings, users and roles, audit log, notification list.
 
 ## Tests that must pass
-- [ ] A user of company A gets zero rows from company B on every table, and cannot insert or update there.
-- [ ] A member cannot change their own role.
-- [ ] The last admin cannot be demoted or deactivated.
-- [ ] A suspended company is blocked.
-- [ ] Super admin reads no company data without a grant; an expired or revoked grant gives nothing.
-- [ ] Expired and reused invitations fail.
-- [ ] audit_log cannot be updated or deleted by the app.
+- [x] A user of company A gets zero rows from company B on every table, and cannot insert or update there. (`01_tenant_isolation`)
+- [x] A member cannot change their own role. (`01_roles`)
+- [x] The last admin cannot be demoted or deactivated. (`01_last_admin`, e2e `access.spec`)
+- [x] A suspended company is blocked. (`01_suspension`, e2e `access.spec`)
+- [x] Super admin reads no company data without a grant; an expired or revoked grant gives nothing. (`01_support_access`)
+- [x] Expired and reused invitations fail. (`01_invitations`, e2e `access.spec`)
+- [x] audit_log cannot be updated or deleted by the app. (`01_audit_log`)
 
 ## Prompt
 > Read CLAUDE.md and docs/modules/01-platform-access.md. Plan this module only.

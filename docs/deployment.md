@@ -13,6 +13,8 @@ Staging = a Vercel project + a Supabase project in **Mumbai (ap-south-1)**. `mai
 5. Project Settings → API: copy the Project URL, the anon/publishable key and the service-role/secret key.
 6. Note the project ref (the `xxxx` in `https://xxxx.supabase.co`).
 7. Account → Access Tokens: create a token for GitHub Actions.
+8. Project Settings → Authentication → SMTP: connect a real email provider (Resend, Amazon SES, Postmark…),
+   so password-reset emails are delivered. Supabase's built-in sender is rate-limited and not for real use.
 
 ### 2. GitHub repository
 

@@ -63,8 +63,8 @@ create or replace function tests.seed() returns void
 language plpgsql security definer set search_path = '' as $$
 declare a uuid; b uuid;
 begin
-  insert into public.companies (name, slug) values ('Acme', 'acme') returning id into a;
-  insert into public.companies (name, slug) values ('Globex', 'globex') returning id into b;
+  insert into public.companies (name, slug) values ('Test A', 'test-a') returning id into a;
+  insert into public.companies (name, slug) values ('Test B', 'test-b') returning id into b;
   insert into tests.ids values ('a', a), ('b', b);
 
   perform tests.create_user('a_admin', 'a_admin@test.local');

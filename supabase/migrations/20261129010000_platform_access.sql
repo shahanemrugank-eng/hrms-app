@@ -119,7 +119,7 @@ create unique index invitations_one_open_per_email
 create table public.support_grants (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies (id) on delete restrict,
-  granted_by uuid not null references public.profiles (id),
+  granted_by uuid not null default auth.uid() references public.profiles (id),
   reason text not null check (length(trim(reason)) between 5 and 500),
   created_at timestamptz not null default now(),
   expires_at timestamptz not null,
@@ -149,7 +149,7 @@ create table public.notifications (
   user_id uuid not null references public.profiles (id) on delete restrict,
   type text not null check (type ~ '^[a-z_]+(\.[a-z_]+)*$'),
   title text not null check (length(title) between 1 and 200),
-  link text check (link is null or link ~ '^/[^/]'),
+  link text check (link is null or link ~ '^/([^/\\]|$)'),
   read_at timestamptz,
   created_at timestamptz not null default now()
 );
@@ -851,6 +851,7 @@ $$;
 -- Function privileges
 -------------------------------------------------------------------------------
 revoke execute on all functions in schema private from public, anon, authenticated;
+grant execute on all functions in schema private to service_role;
 grant execute on function
   private.is_trusted(), private.has_aal2(), private.is_valid_timezone(text),
   private.has_active_admin(uuid), private.can_read_profile(uuid)

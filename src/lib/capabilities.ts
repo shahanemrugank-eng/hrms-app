@@ -1,0 +1,28 @@
+/**
+ * One map from role to capability. Modules add their own entries here.
+ * The database enforces access with row-level security; this map decides what the UI offers
+ * and what server actions accept, and must never be looser than the policies.
+ */
+export type Role = "admin" | "manager" | "member";
+
+export const CAPABILITIES = {
+  "company.read": ["admin", "manager", "member"],
+  "company.settings": ["admin"],
+  "people.manage": ["admin"],
+  "audit.read": ["admin"],
+  "support.grant": ["admin"],
+} as const satisfies Record<string, readonly Role[]>;
+
+export type Capability = keyof typeof CAPABILITIES;
+
+/** Pages a platform admin may VIEW (read-only) through a support grant. */
+export const SUPPORT_VIEWABLE: readonly Capability[] = ["company.read", "company.settings", "people.manage"];
+
+export function can(role: Role | null | undefined, capability: Capability): boolean {
+  if (!role) return false;
+  return (CAPABILITIES[capability] as readonly Role[]).includes(role);
+}
+
+export const ROLES: readonly Role[] = ["admin", "manager", "member"];
+
+export const ROLE_LABELS: Record<Role, string> = { admin: "Admin", manager: "Manager", member: "Member" };

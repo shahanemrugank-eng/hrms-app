@@ -38,13 +38,13 @@ select throws_ok(
   $$ update public.companies set slug = 'renamed' where id = tests.id('a') $$,
   '42501', null, 'the company slug cannot be changed by the app');
 select lives_ok(
-  $$ update public.companies set name = 'Acme Ltd', timezone = 'Asia/Dubai' where id = tests.id('a') $$,
+  $$ update public.companies set name = 'Test A Ltd', timezone = 'Asia/Dubai' where id = tests.id('a') $$,
   'an admin can update their company settings');
 
 select tests.login('a_member');
 update public.companies set name = 'Hacked' where id = tests.id('a');
 select tests.logout();
-select is((select name from public.companies where id = tests.id('a')), 'Acme Ltd',
+select is((select name from public.companies where id = tests.id('a')), 'Test A Ltd',
   'a member cannot update company settings');
 
 select * from finish();

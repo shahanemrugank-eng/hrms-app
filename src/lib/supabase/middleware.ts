@@ -1,7 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Refreshes the Supabase auth session cookie on every request. */
+import { isPublicPath } from "@/lib/auth/constants";
+
+/** Refreshes the Supabase auth session cookie and sends signed-out visitors to sign in. */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -23,7 +25,24 @@ export async function updateSession(request: NextRequest) {
   });
 
   // Do not run code between createServerClient and getUser(): it refreshes the token.
-  await supabase.auth.getUser();
+  let user = null;
+  try {
+    ({
+      data: { user },
+    } = await supabase.auth.getUser());
+  } catch (error) {
+    console.error("[middleware] auth check failed", error);
+  }
+
+  const { pathname, search } = request.nextUrl;
+  if (!user && !isPublicPath(pathname)) {
+    const signIn = request.nextUrl.clone();
+    signIn.pathname = "/sign-in";
+    signIn.search = `?next=${encodeURIComponent(pathname + search)}`;
+    const redirect = NextResponse.redirect(signIn);
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    return redirect;
+  }
 
   return response;
 }

@@ -17,7 +17,9 @@
     "db:reset": "supabase db reset",
     "db:new": "supabase migration new",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "admin:create-super-admin": "tsx --env-file-if-exists=.env.local scripts/create-super-admin.ts",
+    "db:types": "supabase gen types typescript --local --schema public > src/lib/database.types.ts && prettier --write src/lib/database.types.ts"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
@@ -30,6 +32,7 @@
     "decimal.js": "^10.6.0",
     "lucide-react": "^1.84.0",
     "next": "15.5.29",
+    "nodemailer": "^10.6.1",
     "radix-ui": "^1.8.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",
@@ -44,6 +47,7 @@
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.0",
@@ -52,6 +56,7 @@
     "prettier": "^3.10.1",
     "supabase": "^3.4.0",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },

@@ -2,33 +2,58 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Bell, Building2, Home, ScrollText, Shield, Users, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import { isActive, navItems } from "./nav";
+import { isActive, type NavIcon, type NavItem } from "./nav";
 
-export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+const icons: Record<NavIcon, LucideIcon> = {
+  home: Home,
+  users: Users,
+  building: Building2,
+  scroll: ScrollText,
+  bell: Bell,
+  shield: Shield,
+};
+
+export interface NavSection {
+  title?: string;
+  items: Pick<NavItem, "href" | "label" | "icon">[];
+}
+
+export function SidebarNav({ sections, onNavigate }: { sections: NavSection[]; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="flex flex-col gap-1 p-3">
-      {navItems.map(({ href, label, icon: Icon }) => {
-        const active = isActive(pathname, href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
-              active && "bg-accent text-accent-foreground",
-            )}
-          >
-            <Icon className="size-4" aria-hidden />
-            {label}
-          </Link>
-        );
-      })}
+    <nav aria-label="Main" className="flex flex-col gap-4 p-3">
+      {sections.map((section, i) => (
+        <div key={section.title ?? i} className="flex flex-col gap-1">
+          {section.title ? (
+            <p className="px-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              {section.title}
+            </p>
+          ) : null}
+          {section.items.map(({ href, label, icon }) => {
+            const Icon = icons[icon];
+            const active = isActive(pathname, href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                onClick={onNavigate}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
+                  active && "bg-accent text-accent-foreground",
+                )}
+              >
+                <Icon className="size-4" aria-hidden />
+                {label}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 }

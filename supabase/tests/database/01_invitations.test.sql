@@ -50,8 +50,8 @@ select throws_ok($$ select public.accept_invitation('n') $$, 'P0001', 'This invi
 
 -- Platform admin invites the first admin only.
 select tests.logout();
-insert into public.companies (name, slug) values ('Initech', 'initech');
-insert into tests.ids select 'c', id from public.companies where slug = 'initech';
+insert into public.companies (name, slug) values ('Test C', 'test-c');
+insert into tests.ids select 'c', id from public.companies where slug = 'test-c';
 select tests.login('platform');
 select lives_ok(
   $$ insert into public.invitations (company_id, email, role, token_hash, invited_by)

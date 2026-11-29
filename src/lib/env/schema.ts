@@ -12,6 +12,9 @@ export const clientEnvSchema = z.object({
 export const serverEnvSchema = clientEnvSchema.extend({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
+  /** SMTP connection for app emails, e.g. smtp://user:pass@smtp.example.com:587. Unset = log emails to the console. */
+  SMTP_URL: z.url().optional(),
+  EMAIL_FROM: z.string().default("HRMS <no-reply@hrms.local>"),
 });
 
 export type ClientEnv = z.infer<typeof clientEnvSchema>;
