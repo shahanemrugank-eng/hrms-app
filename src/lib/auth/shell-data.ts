@@ -17,7 +17,17 @@ export async function shellProps(session: Session, company: ActiveCompany | null
 
   const sections: NavSection[] = [];
   if (mode === "company" && company) {
-    sections.push({ items: companyNav.filter((i) => !i.capability || canView(company, i.capability)) });
+    const { data: att } = await supabase
+      .from("attendance_settings")
+      .select("attendance_mode")
+      .eq("company_id", company.id)
+      .maybeSingle();
+    const features = new Set(att?.attendance_mode === "punches" ? ["attendance"] : []);
+    sections.push({
+      items: companyNav.filter(
+        (i) => (!i.capability || canView(company, i.capability)) && (!i.feature || features.has(i.feature)),
+      ),
+    });
     const settings = settingsNav.filter((i) => !i.capability || canView(company, i.capability));
     if (settings.length) sections.push({ title: "Settings", items: settings });
   }

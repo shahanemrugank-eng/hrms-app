@@ -25,6 +25,15 @@ const tones: Record<string, Tone> = {
   cancelled: "outline",
   closed: "outline",
   exited: "outline",
+  // Attendance days
+  present: "success",
+  half_day: "warning",
+  short: "warning",
+  missing_punch: "destructive",
+  no_punch: "destructive",
+  leave: "secondary",
+  holiday: "outline",
+  weekly_off: "outline",
 };
 
 export function statusLabel(status: string): string {

@@ -6,7 +6,8 @@
  * apostrophe. Apply it to free-text values on import and to every cell on export.
  */
 
-export function parseCsv(text: string): string[][] {
+/** keepBlank: keep blank lines, so row numbers match what the person sees in a spreadsheet. */
+export function parseCsv(text: string, { keepBlank = false } = {}): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
@@ -46,8 +47,8 @@ export function parseCsv(text: string): string[][] {
     row.push(cell);
     rows.push(row);
   }
-  // Drop blank lines.
-  return rows.filter((r) => r.some((v) => v.trim() !== ""));
+  // Drop blank lines (unless asked to keep them).
+  return keepBlank ? rows : rows.filter((r) => r.some((v) => v.trim() !== ""));
 }
 
 /** Header row → objects keyed by normalised header ("Join date" → "join_date"). */

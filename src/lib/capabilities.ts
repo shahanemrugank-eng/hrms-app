@@ -24,6 +24,10 @@ export const CAPABILITIES = {
   "time.team": ["admin", "manager"],
   "time.absences": ["admin"],
   "time.categories": ["admin"],
+  // Attendance (05b): shown only when the company's attendance mode is "punches".
+  "attendance.view": ["admin", "manager", "member"],
+  "attendance.team": ["admin", "manager"],
+  "attendance.manage": ["admin"],
   "company.settings": ["admin"],
   "people.manage": ["admin"],
   "audit.read": ["admin"],
@@ -43,6 +47,8 @@ export const SUPPORT_VIEWABLE: readonly Capability[] = [
   "announcements.read",
   "work.view",
   "time.team",
+  "attendance.team",
+  "attendance.manage",
 ];
 
 export function can(role: Role | null | undefined, capability: Capability): boolean {

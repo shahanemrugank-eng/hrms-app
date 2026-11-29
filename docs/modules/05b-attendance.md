@@ -73,11 +73,37 @@ Devices, pin mapping, import wizard and history, daily attendance, exceptions
 (missing punch, no punch, unknown pin), monthly register, my attendance.
 
 ## Tests that must pass
-- [ ] Importing the same file twice adds nothing.
-- [ ] Single punch, many punches, punches across midnight, date format DD/MM against MM/DD.
-- [ ] Unknown pin mapped later updates the days.
-- [ ] Unregistered device is rejected; one company's device cannot write to another.
-- [ ] No punch on a working day creates no absence.
+- [x] Importing the same file twice adds nothing. (`05b_attendance`, e2e `attendance.spec`)
+- [x] Single punch, many punches, punches across midnight, date format DD/MM against MM/DD.
+      (`05b_attendance`; date formats in `src/features/attendance/parse.test.ts`)
+- [x] Unknown pin mapped later updates the days. (`05b_attendance`, e2e `attendance.spec`)
+- [x] Unregistered device is rejected; one company's device cannot write to another. (`05b_attendance`, e2e `attendance.spec`)
+- [x] No punch on a working day creates no absence. (`05b_attendance`, e2e `attendance.spec`)
+
+## Built (29 Nov 2026)
+Stage A in full, and from stage B the parts that need no hardware: the generic ingestion API
+(`POST /api/attendance/v1/punches`) and a simulator (`pnpm attendance:simulate`). No vendor adapter
+(ZKTeco/eSSL ADMS) yet: add one when a company has a device to test against.
+
+## Decisions (defaults, not in the spec)
+1. Settings: day starts 04:00, full day 480 min, half day 240 min, grace 15 min. A day is "present" at
+   full day less grace (reduced by approved half-day leave), "half day" at half day less grace, else "short".
+2. Worked time is first in to last out (breaks included), as the spec says. Punches with direction "unknown"
+   count as either. A day with only ins or only outs is "missing punch".
+3. Exceptions that need a review before payroll: no punch, missing punch, short, half day. Reviewing can
+   confirm a half or full-day absence (module 05) in the same step. A review is kept while the day is unchanged.
+4. Days are rebuilt when punches arrive, a pin is mapped, a punch is voided or added, settings change
+   (this and last month), by an admin ("Recalculate last 31 days"), and nightly for the last 7 days
+   (`hrms-attendance-nightly`, 00:15 UTC), which also alerts admins about a device silent on a working day.
+5. File limits: 5 MB, 10,000 punches; .csv and .xlsx (first sheet, via `read-excel-file`). Columns are
+   matched by header name. Date formats: DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD (ISO is always accepted).
+6. Devices authenticate with serial + secret (`Authorization: Bearer`); only the secret's SHA-256 is stored,
+   in the private schema. 60 calls a minute and 1,000 punches a call; optional IP allow-list per device.
+   Devices registered by an admin are active at once ("pending" is kept for future adapters that announce
+   themselves).
+7. Members request a missed punch; an admin adds it (as a manual punch) or declines with a reason.
+8. A pin mapping applies to all devices unless a device is chosen; device-specific mappings win. Mappings
+   are ended, never deleted; any mapping change re-resolves that pin's punches outside frozen months.
 
 ## Test data
 Build import tests from made-up files in several layouts. When onboarding a company, collect a sample

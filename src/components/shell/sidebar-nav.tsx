@@ -9,6 +9,7 @@ import {
   CheckSquare,
   Clock,
   Contact,
+  Fingerprint,
   Home,
   KanbanSquare,
   Layers,
@@ -17,6 +18,7 @@ import {
   Plane,
   Scale,
   ScrollText,
+  Settings2,
   Shield,
   Tag,
   Timer,
@@ -47,6 +49,8 @@ const icons: Record<NavIcon, LucideIcon> = {
   kanban: KanbanSquare,
   timer: Timer,
   tag: Tag,
+  fingerprint: Fingerprint,
+  settings: Settings2,
 };
 
 export interface NavSection {

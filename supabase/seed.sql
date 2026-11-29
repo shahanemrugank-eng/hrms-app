@@ -187,3 +187,43 @@ begin
     values (v_acme, ts, v_dev, v_last + d, v_meet, 60);
   end loop;
 end $$;
+
+-- Module 05b: attendance (Acme uses punches). Device ACME-GATE-1, local-only secret "hrd_local_demo_secret"
+-- (for `pnpm attendance:simulate`). Pins 101-104 = AC001-AC004; AC004 forgot to punch out last Tuesday, and
+-- pin 999 is unknown.
+do $$
+declare
+  v_acme uuid := (select id from public.companies where slug = 'acme');
+  v_dev uuid;
+  v_rows jsonb := '[]';
+  v_day date;
+  e record;
+begin
+  update public.attendance_settings set attendance_mode = 'punches' where company_id = v_acme;
+  insert into public.attendance_devices (company_id, name, serial_number, location, vendor)
+  values (v_acme, 'Front gate', 'ACME-GATE-1', 'Pune office', 'Generic') returning id into v_dev;
+  insert into private.attendance_device_secrets (device_id, secret_hash)
+  values (v_dev, encode(sha256('hrd_local_demo_secret'::bytea), 'hex'));
+  insert into public.import_templates (company_id, name, file_type, column_mapping, date_format)
+  values (v_acme, 'Gate export (CSV)', 'csv',
+          '{"layout": "punch", "pin": "Emp Code", "datetime": "Punch Time", "direction": "Status"}', 'DD/MM/YYYY');
+  for e in select id, code from public.employees where company_id = v_acme loop
+    insert into public.device_user_map (company_id, device_pin, employee_id)
+    values (v_acme, '10' || right(e.code, 1), e.id);
+  end loop;
+  for v_day in select d::date from generate_series(current_date - 14, current_date - 1, interval '1 day') d
+               where extract(isodow from d) < 6 loop
+    for e in select code from public.employees where company_id = v_acme loop
+      v_rows := v_rows || jsonb_build_object('pin', '10' || right(e.code, 1), 'time', v_day || 'T09:0' || right(e.code, 1) || ':00', 'direction', 'in');
+      continue when e.code = 'AC004' and extract(isodow from v_day) = 2;
+      v_rows := v_rows || jsonb_build_object('pin', '10' || right(e.code, 1),
+        'time', v_day || case when e.code = 'AC003' and extract(isodow from v_day) = 5 then 'T13:30:00' else 'T18:1' || right(e.code, 1) || ':00' end,
+        'direction', 'out');
+    end loop;
+    v_rows := v_rows || jsonb_build_object('pin', '999', 'time', v_day || 'T10:00:00', 'direction', 'in');
+  end loop;
+  perform private.process_punches(v_acme, v_dev, null, 'device', v_rows, true);
+  for e in select id from public.employees where company_id = v_acme loop
+    perform private.rebuild_attendance(e.id, current_date - 14, current_date - 1);
+  end loop;
+end $$;

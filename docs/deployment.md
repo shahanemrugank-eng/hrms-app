@@ -46,13 +46,21 @@ Settings → Branches: protect `main`, require pull requests and the CI checks t
 
 ## Migrations already applied to "HRMS"
 
-Modules 00–05 were applied with the Supabase connector, and `supabase_migrations.schema_migrations` records them
+Modules 00–05b were applied with the Supabase connector, and `supabase_migrations.schema_migrations` records them
 under the same version numbers as the files in `supabase/migrations`, so `supabase db push` will not re-run them.
 Storage buckets (`employee-documents`, `employee-photos`) are created by the app on first upload.
 Nightly `pg_cron` jobs: `hrms-leave-nightly` (19:00 UTC, leave credits and year end) and `hrms-task-reminders`
 (19:05 UTC, due-tomorrow reminders), and `hrms-time-reminders` (03:30 UTC = 09:00 India time, missing-day
-reminders). Check them in the Supabase dashboard under Integrations → Cron.
+reminders), and `hrms-attendance-nightly` (00:15 UTC, rebuilds the last week of attendance and flags silent
+devices). Check them in the Supabase dashboard under Integrations → Cron.
 Storage buckets `task-attachments` (module 04) is also created by the app on first upload.
+
+## Attendance devices (module 05b)
+
+Devices, relays or vendor software send punches to `https://<domain>/api/attendance/v1/punches` with
+`X-Device-Serial` and `Authorization: Bearer <secret>` (register the device under Attendance → Devices to get
+the secret; it is shown once). The route is public by design and authenticates the device itself. Never expose
+it over plain HTTP: a device that cannot do HTTPS needs a relay on the office network.
 
 ## How a change reaches staging
 

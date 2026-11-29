@@ -338,6 +338,30 @@ begin
 end;
 $$;
 
+-- Module 05b: attendance. Settings exist per company automatically. Company B gets a device (serial B-DEV-1,
+-- secret "b-secret"), a pin mapping, a template, an import with a punch, a day and a punch request.
+create or replace function tests.seed_05b() returns void
+language plpgsql security definer set search_path = '' as $$
+declare b uuid := tests.id('b'); dev uuid; tpl uuid; imp uuid;
+begin
+  insert into public.attendance_devices (company_id, name, serial_number) values (b, 'B front door', 'B-DEV-1')
+  returning id into dev;
+  insert into tests.ids values ('dev_b', dev);
+  insert into private.attendance_device_secrets (device_id, secret_hash) values (dev, encode(sha256('b-secret'::bytea), 'hex'));
+  insert into public.device_user_map (company_id, device_pin, employee_id) values (b, '2001', tests.id('e_b_member'));
+  insert into public.import_templates (company_id, name, file_type, column_mapping, date_format)
+  values (b, 'B export', 'csv', '{"layout": "punch", "pin": "Code", "datetime": "Time"}', 'DD/MM/YYYY') returning id into tpl;
+  insert into public.punch_imports (company_id, template_id, file_name, file_hash, uploaded_by, rows_total, rows_added, status)
+  values (b, tpl, 'b.csv', repeat('b', 64), tests.id('m_b_admin'), 1, 1, 'completed') returning id into imp;
+  insert into public.attendance_punches (company_id, device_pin, employee_id, punched_at, direction, source, import_id)
+  values (b, '2001', tests.id('e_b_member'), '2026-11-02 09:00+05:30', 'in', 'import', imp);
+  insert into public.attendance_days (company_id, employee_id, date, first_in, punch_count, status, is_exception)
+  values (b, tests.id('e_b_member'), '2026-11-02', '2026-11-02 09:00+05:30', 1, 'missing_punch', true);
+  insert into public.punch_requests (company_id, employee_id, punched_at, direction, reason)
+  values (b, tests.id('e_b_member'), '2026-11-02 18:00+05:30', 'out', 'Forgot to punch out');
+end;
+$$;
+
 grant execute on all functions in schema tests to authenticated, anon;
 
 select tests.seed();
@@ -345,3 +369,4 @@ select tests.seed_02();
 select tests.seed_03();
 select tests.seed_04();
 select tests.seed_05();
+select tests.seed_05b();

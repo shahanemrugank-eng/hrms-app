@@ -19,6 +19,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "admin:create-super-admin": "tsx --env-file-if-exists=.env.local scripts/create-super-admin.ts",
+    "attendance:simulate": "tsx scripts/simulate-device.ts",
     "db:types": "supabase gen types typescript --local --schema public > src/lib/database.types.ts && prettier --write src/lib/database.types.ts"
   },
   "dependencies": {
@@ -36,6 +37,7 @@
     "radix-ui": "^1.8.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",
+    "read-excel-file": "9.3.20",
     "server-only": "^0.0.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.1",
