@@ -26,18 +26,18 @@ export const esiRuleValues = z.object({ employee_rate: rate, employer_rate: rate
 const slab = z.object({ up_to: amount.nullable(), amount, february: amount.optional() });
 export const ptRuleValues = z.object({ standard: z.array(slab).min(1), women: z.array(slab).optional() });
 
-export const RULE_SCHEMAS = { wage_rule: wageRuleValues, pf: pfRuleValues, esi: esiRuleValues, pt: ptRuleValues } as const;
+export const RULE_SCHEMAS = {
+  wage_rule: wageRuleValues,
+  pf: pfRuleValues,
+  esi: esiRuleValues,
+  pt: ptRuleValues,
+} as const;
 export type RuleType = keyof typeof RULE_SCHEMAS;
 
 const toSlabs = (s: z.infer<typeof slab>[]): PtSlab[] =>
   s.map((x) => ({ upTo: x.up_to, amount: x.amount, ...(x.february !== undefined ? { february: x.february } : {}) }));
 
-export function toRules(values: {
-  wage_rule: unknown;
-  pf: unknown;
-  esi: unknown;
-  pt: unknown | null;
-}): Rules {
+export function toRules(values: { wage_rule: unknown; pf: unknown; esi: unknown; pt: unknown | null }): Rules {
   const w = wageRuleValues.parse(values.wage_rule);
   const pf = pfRuleValues.parse(values.pf);
   const esi = esiRuleValues.parse(values.esi);
@@ -54,7 +54,11 @@ export function toRules(values: {
       edliCeiling: String(pf.edli_ceiling),
       adminRate: String(pf.admin_rate),
     },
-    esi: { employeeRate: String(esi.employee_rate), employerRate: String(esi.employer_rate), threshold: String(esi.threshold) },
+    esi: {
+      employeeRate: String(esi.employee_rate),
+      employerRate: String(esi.employer_rate),
+      threshold: String(esi.threshold),
+    },
     pt: pt ? { standard: toSlabs(pt.standard), ...(pt.women ? { women: toSlabs(pt.women) } : {}) } : null,
   };
 }

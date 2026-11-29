@@ -77,12 +77,18 @@ Statutory and payroll settings, components, employee salary history, run wizard
 payslip PDF, my payslips, register and PF/ESI summaries.
 
 ## Tests that must pass
-- [ ] All worked examples to the rupee.
-- [ ] Joiner, leaver, mid-month revision, full month of LOP.
-- [ ] Wages at, one rupee below and one above each ceiling.
-- [ ] ESI kept after a raise inside a contribution period.
-- [ ] Recompute gives identical results; a locked run cannot change.
-- [ ] Manager and member cannot read others' salary through screens, API or exports.
+- [x] All worked examples to the rupee. (`src/features/payroll/calc.test.ts`: all 23 cases)
+- [x] Joiner, leaver, mid-month revision, full month of LOP. (cases 4-7; `build.test.ts` for how the inputs become them)
+- [x] Wages at, one rupee below and one above each ceiling. (cases 8-13; `calc.test.ts` ESI coverage)
+- [x] ESI kept after a raise inside a contribution period. (case 6, `build.test.ts`, `06_payroll`)
+- [x] Recompute gives identical results; a locked run cannot change. (`calc.test.ts`, `06_payroll`)
+- [x] Manager and member cannot read others' salary through screens, API or exports. (`06_payroll`, e2e `payroll.spec`)
+
+## Status (29 Nov 2026)
+Built with the worked cases treated as approved by the owner, pending the accountant's confirmation (see
+`06-payroll-plan.md` and the review doc). The seeded statutory rules are unverified: payroll can be computed,
+reviewed and exported, but approval is refused until each rule used has a recorded verification (who checked it
+and when), as this spec requires.
 
 ## Prompt
 > Read CLAUDE.md and docs/modules/06-payroll.md. Plan this module only. Before any code, give me

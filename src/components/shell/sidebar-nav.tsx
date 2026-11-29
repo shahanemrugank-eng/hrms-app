@@ -12,10 +12,12 @@ import {
   Fingerprint,
   Home,
   KanbanSquare,
+  Landmark,
   Layers,
   List,
   Megaphone,
   Plane,
+  Receipt,
   Scale,
   ScrollText,
   Settings2,
@@ -23,6 +25,7 @@ import {
   Tag,
   Timer,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -51,6 +54,9 @@ const icons: Record<NavIcon, LucideIcon> = {
   tag: Tag,
   fingerprint: Fingerprint,
   settings: Settings2,
+  wallet: Wallet,
+  receipt: Receipt,
+  landmark: Landmark,
 };
 
 export interface NavSection {

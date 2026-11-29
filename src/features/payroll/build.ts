@@ -16,7 +16,15 @@
  */
 import { Decimal, money } from "@/lib/money";
 
-import { calculate, esiCoverage, type CalcInput, type CalcResult, type ComponentLine, type Rules, type Segment } from "./calc";
+import {
+  calculate,
+  esiCoverage,
+  type CalcInput,
+  type CalcResult,
+  type ComponentLine,
+  type Rules,
+  type Segment,
+} from "./calc";
 import { toRules } from "./rules";
 
 export interface RuleRow {
@@ -36,7 +44,14 @@ export interface StructureRow {
   pf_full_wages: boolean;
   pt_category: "standard" | "women" | "exempt";
   monthly_tds: string | number;
-  lines: { code: string; label: string; type: "earning" | "deduction"; counts_as_wage: boolean; prorated: boolean; amount: string | number }[];
+  lines: {
+    code: string;
+    label: string;
+    type: "earning" | "deduction";
+    counts_as_wage: boolean;
+    prorated: boolean;
+    amount: string | number;
+  }[];
 }
 
 export interface EmployeeInput {
@@ -51,7 +66,13 @@ export interface EmployeeInput {
   structures: StructureRow[];
   month_working_days: string[];
   lop: { date: string; fraction: string | number }[];
-  adjustments: { id: string; label: string; side: "earning" | "deduction"; amount: string | number; counts_as_wage: boolean }[];
+  adjustments: {
+    id: string;
+    label: string;
+    side: "earning" | "deduction";
+    amount: string | number;
+    counts_as_wage: boolean;
+  }[];
   esi_covered: boolean | null;
 }
 
@@ -149,7 +170,13 @@ export function buildItem(emp: EmployeeInput, inputs: PayrollInputs): BuiltItem 
   }
 
   const basisDays = new Decimal(
-    offCycle ? 1 : basisKind === "calendar_days" ? inputs.days_in_month : basisKind === "working_days" ? working.size : 30,
+    offCycle
+      ? 1
+      : basisKind === "calendar_days"
+        ? inputs.days_in_month
+        : basisKind === "working_days"
+          ? working.size
+          : 30,
   );
   let remaining = new Decimal(30);
   const segments: Segment[] = segs.map((s) => {

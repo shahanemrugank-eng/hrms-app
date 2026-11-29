@@ -28,7 +28,10 @@ export const RULES: Rules = toRules({
   esi: DEFAULT_RULE_VALUES.esi,
   pt: DEFAULT_RULE_VALUES.pt_mh,
 });
-export const RULES_15K: Rules = { ...RULES, pf: toRules({ ...DEFAULT_RULE_VALUES, pf: DEFAULT_RULE_VALUES.pf_before, pt: null }).pf };
+export const RULES_15K: Rules = {
+  ...RULES,
+  pf: toRules({ ...DEFAULT_RULE_VALUES, pf: DEFAULT_RULE_VALUES.pf_before, pt: null }).pf,
+};
 
 export interface Expected {
   gross: number;
@@ -80,15 +83,30 @@ const e = (
 ): Expected => ({ gross, wages, pfEe, eps, epfEr, esiEe, esiEr, net, ...extra });
 
 export const WORKED_CASES: WorkedCase[] = [
-  { id: 1, title: "Spec case 1: normal month", input: full(S1), expected: e(30000, 15000, 1800, 1250, 550, 113, 488, 28087) },
+  {
+    id: 1,
+    title: "Spec case 1: normal month",
+    input: full(S1),
+    expected: e(30000, 15000, 1800, 1250, 550, 113, 488, 28087),
+  },
   {
     id: 2,
     title: "Spec case 2: 50% add-back, PF capped",
     input: full(structure(18000, 17000, 25000), 30, { esiCovered: false }),
     expected: e(60000, 30000, 3000, 2083, 917, 0, 0, 57000),
   },
-  { id: 3, title: "Spec case 3: 2 days loss of pay", input: paid(S1, 28, 30), expected: e(28000, 14000, 1680, 1166, 514, 105, 455, 26215) },
-  { id: 4, title: "Joiner mid-month", input: paid(S1, 15, 30), expected: e(15000, 7500, 900, 625, 275, 57, 244, 14043) },
+  {
+    id: 3,
+    title: "Spec case 3: 2 days loss of pay",
+    input: paid(S1, 28, 30),
+    expected: e(28000, 14000, 1680, 1166, 514, 105, 455, 26215),
+  },
+  {
+    id: 4,
+    title: "Joiner mid-month",
+    input: paid(S1, 15, 30),
+    expected: e(15000, 7500, 900, 625, 275, 57, 244, 14043),
+  },
   { id: 5, title: "Leaver mid-month", input: paid(S1, 10, 31), expected: e(9677, 4839, 581, 403, 178, 37, 158, 9059) },
   {
     id: 6,
@@ -121,7 +139,12 @@ export const WORKED_CASES: WorkedCase[] = [
     input: full(structure(25001, 12000, 13001), 30, { esiCovered: false }),
     expected: e(50002, 25001, 3000, 2083, 917, 0, 0, 47002),
   },
-  { id: 11, title: "ESI wages at 21,000", input: full(structure(21000, 8400, 12600)), expected: e(42000, 21000, 2520, 1749, 771, 158, 683, 39322) },
+  {
+    id: 11,
+    title: "ESI wages at 21,000",
+    input: full(structure(21000, 8400, 12600)),
+    expected: e(42000, 21000, 2520, 1749, 771, 158, 683, 39322),
+  },
   {
     id: 12,
     title: "ESI wages 1 below 21,000",
@@ -163,7 +186,9 @@ export const WORKED_CASES: WorkedCase[] = [
   {
     id: 18,
     title: "Arrears after a locked month",
-    input: full(S1, 30, { adjustments: [{ label: "Arrears: October basic", side: "earning", amount: 1000, countsAsWage: true }] }),
+    input: full(S1, 30, {
+      adjustments: [{ label: "Arrears: October basic", side: "earning", amount: 1000, countsAsWage: true }],
+    }),
     expected: e(31000, 16000, 1920, 1333, 587, 120, 520, 28960),
   },
   {
@@ -179,7 +204,22 @@ export const WORKED_CASES: WorkedCase[] = [
     input: full(structure(20000, 8000, 12000), 31),
     expected: e(40000, 20000, 2400, 1666, 734, 150, 650, 37450),
   },
-  { id: 21, title: "Basis: calendar days", input: paid(S1, 29, 31), expected: e(28064, 14032, 1684, 1169, 515, 106, 457, 26274) },
-  { id: 22, title: "Basis: working days", input: paid(S1, 21, 23), expected: e(27391, 13696, 1644, 1141, 503, 103, 446, 25644) },
-  { id: 23, title: "Basis: fixed 30", input: paid(S1, 28, 30), expected: e(28000, 14000, 1680, 1166, 514, 105, 455, 26215) },
+  {
+    id: 21,
+    title: "Basis: calendar days",
+    input: paid(S1, 29, 31),
+    expected: e(28064, 14032, 1684, 1169, 515, 106, 457, 26274),
+  },
+  {
+    id: 22,
+    title: "Basis: working days",
+    input: paid(S1, 21, 23),
+    expected: e(27391, 13696, 1644, 1141, 503, 103, 446, 25644),
+  },
+  {
+    id: 23,
+    title: "Basis: fixed 30",
+    input: paid(S1, 28, 30),
+    expected: e(28000, 14000, 1680, 1166, 514, 105, 455, 26215),
+  },
 ];

@@ -135,6 +135,18 @@ docs/modules/             module specs
   `ingest_device_punches` with the service role; the device's company is the only company it can write to.
 - A Postgres FOR loop cannot run over a data-modifying WITH: collect the results into a variable first.
 
+## Payroll (module 06) — reuse, don't reinvent
+
+- The calculation is pure: `src/features/payroll/calc.ts` (`calculate`) and `build.ts` (inputs → CalcInput). The
+  agreed worked cases are `cases.ts`; change a number there only together with the accountant's review doc.
+- The database gathers inputs (`payroll_inputs` / `payroll_compute_inputs`, deterministic, hashed), checks
+  `payroll_blockers`, stores results (`save_payroll_compute`) and owns the states. Approval re-checks the hash,
+  unverified rules, negative nets and second approver, then writes `payroll_month_locks`.
+- Only admins read salaries (structures, items, lines, adjustments); employees read their own items and lines once
+  the run is paid (`private.run_released`). Exports and bank files are admin-only, audited and neutralised.
+- `private.working_days_of(employee, from, to, clip)` is the one working-day routine (`working_days` calls it
+  with clip on); payroll's month basis uses clip off.
+
 ## Commands
 
 `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:db` · `pnpm test:e2e` · `pnpm db:reset` · `pnpm db:new <name>` · `pnpm db:types` · `pnpm attendance:simulate`

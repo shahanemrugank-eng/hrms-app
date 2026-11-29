@@ -25,7 +25,9 @@ describe("worked cases (to the rupee)", () => {
 describe("rules around the cases", () => {
   it("recomputing gives identical results", () => {
     for (const c of WORKED_CASES) {
-      expect(JSON.stringify(calculate(c.input, c.rules ?? RULES))).toBe(JSON.stringify(calculate(c.input, c.rules ?? RULES)));
+      expect(JSON.stringify(calculate(c.input, c.rules ?? RULES))).toBe(
+        JSON.stringify(calculate(c.input, c.rules ?? RULES)),
+      );
     }
   });
 

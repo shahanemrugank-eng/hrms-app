@@ -193,7 +193,9 @@ export function calculate(input: CalcInput, rules: Rules): CalcResult {
     pfWage = input.pfFullWages ? wages : Decimal.min(wages, money(pf.ceiling));
     pfEe = roundRupee(pfWage.times(money(pf.employeeRate)));
     const er = roundRupee(pfWage.times(money(pf.employerRate)));
-    const eps = input.epsEligible ? roundRupee(Decimal.min(pfWage, money(pf.epsCeiling)).times(money(pf.epsRate))) : ZERO;
+    const eps = input.epsEligible
+      ? roundRupee(Decimal.min(pfWage, money(pf.epsCeiling)).times(money(pf.epsRate)))
+      : ZERO;
     const epf = er.minus(eps);
     edli = roundRupee(Decimal.min(pfWage, money(pf.edliCeiling)).times(money(pf.edliRate)));
     admin = roundRupee(pfWage.times(money(pf.adminRate)));

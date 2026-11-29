@@ -20,7 +20,10 @@ export type NavIcon =
   | "timer"
   | "tag"
   | "fingerprint"
-  | "settings";
+  | "settings"
+  | "wallet"
+  | "receipt"
+  | "landmark";
 
 export interface NavItem {
   href: string;
@@ -45,6 +48,8 @@ export const companyNav: NavItem[] = [
   },
   { href: "/leave", label: "Leave", icon: "plane", capability: "leave.apply" },
   { href: "/approvals", label: "Approvals", icon: "check", capability: "approvals.view" },
+  { href: "/payroll", label: "Payroll", icon: "wallet", capability: "payroll.manage" },
+  { href: "/payslips", label: "My payslips", icon: "receipt", capability: "payslips.view" },
   { href: "/work", label: "Work", icon: "kanban", capability: "work.view" },
   { href: "/people", label: "People", icon: "contact", capability: "people.read" },
   { href: "/announcements", label: "Announcements", icon: "megaphone", capability: "announcements.read" },
@@ -59,6 +64,7 @@ export const settingsNav: NavItem[] = [
   { href: "/settings/leave-types", label: "Leave types", icon: "list", capability: "leave.manage" },
   { href: "/settings/time-categories", label: "Time categories", icon: "tag", capability: "time.categories" },
   { href: "/settings/attendance", label: "Attendance settings", icon: "settings", capability: "attendance.manage" },
+  { href: "/settings/payroll", label: "Payroll settings", icon: "landmark", capability: "payroll.manage" },
   { href: "/settings/leave-balances", label: "Leave balances", icon: "scale", capability: "leave.manage" },
   { href: "/settings/company", label: "Company settings", icon: "building", capability: "company.settings" },
   { href: "/settings/audit", label: "Audit log", icon: "scroll", capability: "audit.read" },
@@ -66,6 +72,7 @@ export const settingsNav: NavItem[] = [
 
 export const platformNav: NavItem[] = [
   { href: "/platform", label: "Companies", icon: "building" },
+  { href: "/platform/statutory", label: "Statutory rules", icon: "landmark" },
   { href: "/platform/audit", label: "Platform audit", icon: "scroll" },
 ];
 

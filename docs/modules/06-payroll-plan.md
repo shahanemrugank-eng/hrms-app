@@ -1,6 +1,7 @@
 # Module 06: Payroll — plan (awaiting approval)
 
-Status: plan only. No payroll code until the worked cases are approved by the accountant.
+Status: built on 29 Nov 2026 with the cases treated as approved by the owner; the accountant's confirmation is still
+outstanding. Statutory rules stay unverified until then, which blocks approving a payroll.
 
 - Worked cases for the accountant (23 cases, 12 points to confirm): the "Payroll worked cases for accountant
   review" doc (claude.ai/artifact/4UYERn3BqxjdcYW53CDKCc). The spec's three examples are reproduced to the rupee.

@@ -227,3 +227,32 @@ begin
     perform private.rebuild_attendance(e.id, current_date - 14, current_date - 1);
   end loop;
 end $$;
+
+-- Module 06: payroll (Acme). Salaries for everyone from their joining date; AC003 gets a raise from this month.
+-- Bank details are not seeded (they are encrypted with your local key): a payroll shows them as blockers until an
+-- admin adds them under People. Statutory rules are seeded by the migration and are unverified.
+do $$
+declare
+  v_acme uuid := (select id from public.companies where slug = 'acme');
+  e record;
+  st uuid;
+begin
+  for e in select id, code, join_date from public.employees where company_id = v_acme loop
+    insert into public.salary_structures (company_id, employee_id, effective_from, pt_category)
+    values (v_acme, e.id, e.join_date, case when e.code = 'AC004' then 'women' else 'standard' end)
+    returning id into st;
+    insert into public.structure_lines (structure_id, company_id, component_id, monthly_amount)
+    select st, v_acme, c.id, case c.code
+      when 'BASIC' then case e.code when 'AC001' then 60000 when 'AC002' then 45000 when 'AC003' then 15000 else 12000 end
+      when 'HRA' then case e.code when 'AC001' then 24000 when 'AC002' then 18000 when 'AC003' then 6000 else 4800 end
+      else case e.code when 'AC001' then 36000 when 'AC002' then 27000 when 'AC003' then 9000 else 3200 end end
+    from public.salary_components c where c.company_id = v_acme;
+  end loop;
+  insert into public.salary_structures (company_id, employee_id, effective_from, pt_category, note)
+  select v_acme, id, date_trunc('month', current_date)::date, 'standard', 'Annual revision'
+  from public.employees where company_id = v_acme and code = 'AC003'
+  returning id into st;
+  insert into public.structure_lines (structure_id, company_id, component_id, monthly_amount)
+  select st, v_acme, c.id, case c.code when 'BASIC' then 18000 when 'HRA' then 7200 else 10800 end
+  from public.salary_components c where c.company_id = v_acme;
+end $$;

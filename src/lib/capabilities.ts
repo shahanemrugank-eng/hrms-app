@@ -28,6 +28,9 @@ export const CAPABILITIES = {
   "attendance.view": ["admin", "manager", "member"],
   "attendance.team": ["admin", "manager"],
   "attendance.manage": ["admin"],
+  // Payroll (06): salaries are for admins only; everyone sees their own payslips once paid.
+  "payroll.manage": ["admin"],
+  "payslips.view": ["admin", "manager", "member"],
   "company.settings": ["admin"],
   "people.manage": ["admin"],
   "audit.read": ["admin"],
