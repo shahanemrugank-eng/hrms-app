@@ -25,7 +25,6 @@ export interface RuleRow {
   state: string | null;
   effective_from: string;
   values: unknown;
-  verified: boolean;
 }
 
 export interface StructureRow {

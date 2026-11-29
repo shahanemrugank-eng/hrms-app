@@ -794,7 +794,7 @@ begin
     'settings', (select jsonb_build_object('proration_basis', s.proration_basis) from public.payroll_settings s where s.company_id = v_run.company_id),
     'rules', (
       select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'type', r.type, 'state', r.state, 'effective_from', r.effective_from,
-                                                   'values', r.values, 'verified', r.verified_on is not null) order by r.type, r.state), '[]')
+                                                   'values', r.values) order by r.type, r.state), '[]')
       from (
         select distinct on (x.type, coalesce(x.state, '')) x.*
         from public.statutory_rules x
@@ -843,7 +843,9 @@ begin
           from public.payroll_adjustments a
           where a.employee_id = e.id and a.month = v_start and a.cancelled_at is null
             and (a.paid_in_run is null or a.paid_in_run = v_run.id)),
-        'esi_covered', (select to_jsonb(c.covered) from public.esi_coverage c where c.employee_id = e.id and c.period_start = v_period)
+        -- A decision made by this run itself is not an input (recomputing makes it again).
+        'esi_covered', (select to_jsonb(c.covered) from public.esi_coverage c where c.employee_id = e.id and c.period_start = v_period
+                          and c.decided_in_run is distinct from v_run.id)
       ) order by e.code)
       from emps e
       join public.memberships m on m.id = e.membership_id
@@ -976,7 +978,8 @@ begin
       insert into public.esi_coverage (company_id, employee_id, period_start, covered, wages, decided_in_run)
       values (v_run.company_id, (x ->> 'employee_id')::uuid, (x -> 'esi' ->> 'period_start')::date,
               (x -> 'esi' ->> 'covered')::boolean, (x -> 'esi' ->> 'wages')::numeric, p_run)
-      on conflict do nothing;
+      on conflict (employee_id, period_start) do update set covered = excluded.covered, wages = excluded.wages
+        where public.esi_coverage.decided_in_run = p_run;
     end if;
     v_count := v_count + 1;
   end loop;

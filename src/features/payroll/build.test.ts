@@ -5,10 +5,10 @@ import { computeRun, type EmployeeInput, type PayrollInputs, type StructureRow }
 import { DEFAULT_RULE_VALUES } from "./rules";
 
 const rules: PayrollInputs["rules"] = [
-  { id: "w", type: "wage_rule", state: null, effective_from: "2000-01-01", values: DEFAULT_RULE_VALUES.wage_rule, verified: false },
-  { id: "pf", type: "pf", state: null, effective_from: "2026-09-17", values: DEFAULT_RULE_VALUES.pf, verified: false },
-  { id: "esi", type: "esi", state: null, effective_from: "2000-01-01", values: DEFAULT_RULE_VALUES.esi, verified: false },
-  { id: "pt", type: "pt", state: "MH", effective_from: "2000-01-01", values: DEFAULT_RULE_VALUES.pt_mh, verified: false },
+  { id: "w", type: "wage_rule", state: null, effective_from: "2000-01-01", values: DEFAULT_RULE_VALUES.wage_rule },
+  { id: "pf", type: "pf", state: null, effective_from: "2026-09-17", values: DEFAULT_RULE_VALUES.pf },
+  { id: "esi", type: "esi", state: null, effective_from: "2000-01-01", values: DEFAULT_RULE_VALUES.esi },
+  { id: "pt", type: "pt", state: "MH", effective_from: "2000-01-01", values: DEFAULT_RULE_VALUES.pt_mh },
 ];
 
 const structure = (id: string, from: string, basic: number, hra: number, special: number, extra: Partial<StructureRow> = {}): StructureRow => ({

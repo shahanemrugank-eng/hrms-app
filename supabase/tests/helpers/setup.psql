@@ -362,6 +362,29 @@ begin
 end;
 $$;
 
+-- Module 06: payroll. Settings and components exist per company automatically. Company B gets a structure with a
+-- line, a company rule override, a computed run with an item and a line, an adjustment and an ESI coverage row.
+create or replace function tests.seed_06() returns void
+language plpgsql security definer set search_path = '' as $$
+declare b uuid := tests.id('b'); st uuid; run uuid; item uuid; basic uuid;
+begin
+  select id into basic from public.salary_components where company_id = b and code = 'BASIC';
+  insert into public.salary_structures (company_id, employee_id, effective_from) values (b, tests.id('e_b_member'), '2025-01-01')
+  returning id into st;
+  insert into public.structure_lines (structure_id, company_id, component_id, monthly_amount) values (st, b, basic, 20000);
+  insert into public.statutory_rules (company_id, type, state, effective_from, values)
+  values (b, 'pt', 'KA', '2000-01-01', '{"standard": [{"up_to": 24999, "amount": 0}, {"up_to": null, "amount": 200}]}');
+  insert into public.payroll_runs (company_id, month, status) values (b, '2026-09-01', 'computed') returning id into run;
+  insert into tests.ids values ('run_b', run);
+  insert into public.payroll_items (run_id, company_id, employee_id, gross, wages, deductions, employer_cost, net, snapshot)
+  values (run, b, tests.id('e_b_member'), 20000, 20000, 2400, 22400, 17600, '{}') returning id into item;
+  insert into public.payroll_lines (item_id, company_id, code, label, side, amount) values (item, b, 'BASIC', 'Basic', 'earning', 20000);
+  insert into public.payroll_adjustments (company_id, employee_id, month, label, side, amount, reason)
+  values (b, tests.id('e_b_member'), '2026-12-01', 'Bonus', 'earning', 1000, 'Festival bonus');
+  insert into public.esi_coverage (company_id, employee_id, period_start, covered, wages) values (b, tests.id('e_b_member'), '2026-04-01', true, 20000);
+end;
+$$;
+
 grant execute on all functions in schema tests to authenticated, anon;
 
 select tests.seed();
@@ -370,3 +393,4 @@ select tests.seed_03();
 select tests.seed_04();
 select tests.seed_05();
 select tests.seed_05b();
+select tests.seed_06();
