@@ -317,9 +317,31 @@ begin
 end;
 $$;
 
+-- Module 05: time. Categories are created per company automatically. Company B gets a submitted timesheet with
+-- an entry, a running timer, a correction request and an absence, so isolation covers every time table.
+create or replace function tests.seed_05() returns void
+language plpgsql security definer set search_path = '' as $$
+declare b uuid := tests.id('b'); ts uuid; cat uuid;
+begin
+  select id into cat from public.time_categories where company_id = b order by name limit 1;
+  insert into public.timesheets (company_id, employee_id, week_start, status, approver_id, submitted_at)
+  values (b, tests.id('e_b_member'), '2026-11-02', 'submitted', tests.id('m_b_admin'), now()) returning id into ts;
+  insert into tests.ids values ('ts_b', ts);
+  insert into public.time_entries (company_id, timesheet_id, employee_id, work_date, category_id, minutes)
+  values (b, ts, tests.id('e_b_member'), '2026-11-02', cat, 60);
+  insert into public.timers (employee_id, company_id, category_id, started_at)
+  values (tests.id('e_b_member'), b, cat, now() - interval '1 hour');
+  insert into public.correction_requests (company_id, employee_id, week_start, reason, approver_id)
+  values (b, tests.id('e_b_member'), '2026-10-26', 'Forgot to log Monday', tests.id('m_b_admin'));
+  insert into public.absences (company_id, employee_id, date, fraction, reason, confirmed_by)
+  values (b, tests.id('e_b_member'), '2026-10-20', 1, 'No show', tests.id('m_b_admin'));
+end;
+$$;
+
 grant execute on all functions in schema tests to authenticated, anon;
 
 select tests.seed();
 select tests.seed_02();
 select tests.seed_03();
 select tests.seed_04();
+select tests.seed_05();
