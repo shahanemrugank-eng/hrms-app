@@ -35,11 +35,11 @@ Directory, employee profile (job, private, documents), add and edit, CSV import,
 departments, work weeks, holiday calendar, announcements.
 
 ## Tests that must pass
-- [ ] Manager and member cannot read another person's private record or documents.
-- [ ] Reporting loop is rejected.
-- [ ] `working_days` handles alternate Saturdays, state holidays, mid-range joining and exit.
-- [ ] `approver_for` never returns the requester, including the single-admin case.
-- [ ] A bad row in a CSV imports nothing.
+- [x] Manager and member cannot read another person's private record or documents. (`02_privacy`, e2e `people.spec`)
+- [x] Reporting loop is rejected. (`02_people_rules`, `02_import`)
+- [x] `working_days` handles alternate Saturdays, state holidays, mid-range joining and exit. (`02_working_days`)
+- [x] `approver_for` never returns the requester, including the single-admin case. (`02_approver_for`)
+- [x] A bad row in a CSV imports nothing. (`02_import`, e2e `people.spec`)
 
 ## Prompt
 > Read CLAUDE.md and docs/modules/02-people-calendar.md. Review what module 01 built, then plan

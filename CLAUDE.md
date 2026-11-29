@@ -26,6 +26,9 @@ src/
     auth/                 session (who, MFA, companies, active company), requireCapability, shell data
     capabilities.ts       role → capability map
     audit.ts, notify.ts, email.ts, action.ts (ActionResult + friendlyError)
+    crypto/pii.ts         field encryption (PAN, bank account)
+    storage.ts            private buckets, uploads, signed links
+    csv.ts                CSV parse/write with formula neutralisation
     dates/                company time-zone helpers — the only place dates are converted
     money/                Decimal + INR formatting — never use JS numbers for money
 supabase/
@@ -69,6 +72,20 @@ docs/modules/             module specs
 - Database tests: include `\ir ../helpers/setup.psql` for the two-company fixture and `tests.login(...)`.
   Every new company-scoped table needs a company B row in the fixture, or `01_tenant_isolation` fails on purpose.
 - After a migration: `pnpm db:types` to regenerate `src/lib/database.types.ts`.
+
+## People and calendar (module 02) — reuse, don't reinvent
+
+- `working_days(employee_id, from, to)` is THE working-day calculation (work week incl. alternate Saturdays,
+  company + state holidays, join/exit). Never reimplement it in TypeScript; call the RPC.
+- `approver_for(employee_id)` returns a membership id or null (null = refuse the request with a clear message).
+- `my_employee_id(company_id)`, `manages(employee_id)`; `company_directory(company_id)` for names in lists.
+- PAN and bank account: `encryptPii()` in `src/lib/crypto/pii.ts` (AES-256-GCM, key `PII_ENCRYPTION_KEY`);
+  store `*_last4` for display; never send plaintext to the browser.
+- Files: `src/lib/storage.ts`. Buckets are private with NO user storage policies: check access in the database
+  first, then upload/sign with the service role. Links are short-lived (`signedUrl`).
+- CSV: `src/lib/csv.ts` — `neutralise()` free text on import and every cell on export (formula injection).
+- Forms: use `useFormAction` from `components/shared/form.tsx` when the user's input must survive an error.
+- Do NOT add a route-level `loading.tsx` under `(app)`: it made refreshed pages after server actions hang.
 
 ## Commands
 

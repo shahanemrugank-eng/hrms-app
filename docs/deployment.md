@@ -1,6 +1,7 @@
 # Staging deployment
 
-Staging = a Vercel project + a Supabase project in **Mumbai (ap-south-1)**. `main` deploys to staging automatically.
+Staging = a Vercel project + a Supabase project. The spec asks for **Mumbai (ap-south-1)**; the current
+project "HRMS" is in **Singapore (ap-southeast-1)** (a region cannot be changed after creation). `main` deploys to staging automatically.
 
 ## One-time setup (by hand)
 
@@ -42,6 +43,12 @@ Settings → Branches: protect `main`, require pull requests and the CI checks t
 | `SUPABASE_SERVICE_ROLE_KEY`     | service-role / secret key (**not** exposed to the browser) |
 | `NEXT_PUBLIC_APP_URL`           | the staging URL, e.g. `https://hrms-staging.vercel.app`    |
 | `NEXT_PUBLIC_DEFAULT_TIMEZONE`  | `Asia/Kolkata`                                             |
+
+## Migrations already applied to "HRMS"
+
+Modules 00–02 were applied with the Supabase connector, and `supabase_migrations.schema_migrations` records them
+under the same version numbers as the files in `supabase/migrations`, so `supabase db push` will not re-run them.
+Storage buckets (`employee-documents`, `employee-photos`) are created by the app on first upload.
 
 ## How a change reaches staging
 

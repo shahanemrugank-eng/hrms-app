@@ -13,6 +13,7 @@ cd hrms-app
 pnpm install
 pnpm db:start            # starts local Supabase; prints API URL and keys
 cp .env.example .env.local   # paste API_URL, ANON_KEY and SERVICE_ROLE_KEY from the previous step
+openssl rand -base64 32      # paste as PII_ENCRYPTION_KEY in .env.local
 pnpm dev                 # http://localhost:3000
 ```
 
@@ -30,6 +31,8 @@ The app refuses to start if an environment variable is missing or invalid, and s
 | `member@acme.local`   | Member, Acme                                         |
 | `admin@globex.local`  | Admin, Globex                                        |
 | `member@globex.local` | Member of Globex and Acme (try the company switcher) |
+
+Acme also has demo employees, departments, an alternate-Saturday work week, 2026 holidays and an announcement.
 
 Admins and the super admin must set up two-step sign-in (any authenticator app) on first sign-in.
 Emails the app sends (invitations, password resets, notifications) land in Mailpit: http://127.0.0.1:54324.
