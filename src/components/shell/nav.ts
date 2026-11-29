@@ -11,7 +11,11 @@ export type NavIcon =
   | "megaphone"
   | "calendar"
   | "layers"
-  | "clock";
+  | "clock"
+  | "plane"
+  | "check"
+  | "list"
+  | "scale";
 
 export interface NavItem {
   href: string;
@@ -24,6 +28,8 @@ export interface NavItem {
 /** Company menu. Each module adds its entries when it ships. */
 export const companyNav: NavItem[] = [
   { href: "/", label: "Home", icon: "home" },
+  { href: "/leave", label: "Leave", icon: "plane", capability: "leave.apply" },
+  { href: "/approvals", label: "Approvals", icon: "check", capability: "approvals.view" },
   { href: "/people", label: "People", icon: "contact", capability: "people.read" },
   { href: "/announcements", label: "Announcements", icon: "megaphone", capability: "announcements.read" },
   { href: "/holidays", label: "Holidays", icon: "calendar", capability: "calendar.read" },
@@ -34,6 +40,8 @@ export const settingsNav: NavItem[] = [
   { href: "/settings/users", label: "Users and roles", icon: "users", capability: "people.manage" },
   { href: "/settings/departments", label: "Departments", icon: "layers", capability: "people.manage" },
   { href: "/settings/work-weeks", label: "Work weeks", icon: "clock", capability: "calendar.manage" },
+  { href: "/settings/leave-types", label: "Leave types", icon: "list", capability: "leave.manage" },
+  { href: "/settings/leave-balances", label: "Leave balances", icon: "scale", capability: "leave.manage" },
   { href: "/settings/company", label: "Company settings", icon: "building", capability: "company.settings" },
   { href: "/settings/audit", label: "Audit log", icon: "scroll", capability: "audit.read" },
 ];

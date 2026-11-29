@@ -74,7 +74,9 @@ export async function previewLeave(input: LeaveRequestInput): Promise<ActionResu
       days: (days ?? []).map((d) => ({ day: d.day, fraction: Number(d.fraction), leaveYear: d.leave_year })),
       total: (days ?? []).reduce((s, d) => s + Number(d.fraction), 0),
       byYear,
-      teammatesOff: (team ?? []).filter((t) => t.employee_id !== employeeId).map((t) => ({ name: t.full_name, day: t.day })),
+      teammatesOff: (team ?? [])
+        .filter((t) => t.employee_id !== employeeId)
+        .map((t) => ({ name: t.full_name, day: t.day })),
     });
   } catch (error) {
     return fail(friendlyError(error));
@@ -245,7 +247,10 @@ export async function setLeaveYearStart(companyId: string, month: number): Promi
   try {
     const { supabase } = await requireCapability(companyId, "leave.manage");
     const { data: company } = await supabase.from("companies").select("settings").eq("id", companyId).single();
-    const settings = { ...((company?.settings as Record<string, unknown>) ?? {}), leave_year_start_month: String(month) };
+    const settings = {
+      ...((company?.settings as Record<string, unknown>) ?? {}),
+      leave_year_start_month: String(month),
+    };
     const { error } = await supabase.from("companies").update({ settings }).eq("id", companyId);
     if (error) return fail(friendlyError(error));
   } catch (error) {

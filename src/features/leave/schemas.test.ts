@@ -7,8 +7,16 @@ const type = "22222222-2222-4222-8222-222222222222";
 
 describe("leave schemas", () => {
   it("accepts a request and rejects a backwards range", () => {
-    expect(leaveRequestSchema.safeParse({ companyId: company, leaveTypeId: type, from: "2026-03-02", to: "2026-03-06" }).success).toBe(true);
-    const bad = leaveRequestSchema.safeParse({ companyId: company, leaveTypeId: type, from: "2026-03-06", to: "2026-03-02" });
+    expect(
+      leaveRequestSchema.safeParse({ companyId: company, leaveTypeId: type, from: "2026-03-02", to: "2026-03-06" })
+        .success,
+    ).toBe(true);
+    const bad = leaveRequestSchema.safeParse({
+      companyId: company,
+      leaveTypeId: type,
+      from: "2026-03-06",
+      to: "2026-03-02",
+    });
     expect(bad.success).toBe(false);
   });
 
@@ -36,10 +44,21 @@ describe("leave schemas", () => {
       count_non_working_days: "",
       active: "true",
     };
-    expect(leaveTypeSchema.parse({ ...base, annual_quota: "12" })).toMatchObject({ code: "CL", paid: true, allow_half_day: false });
+    expect(leaveTypeSchema.parse({ ...base, annual_quota: "12" })).toMatchObject({
+      code: "CL",
+      paid: true,
+      allow_half_day: false,
+    });
     expect(leaveTypeSchema.safeParse({ ...base, annual_quota: "12.25" }).success).toBe(false);
     expect(
-      adjustmentSchema.safeParse({ companyId: company, employeeId: company, leaveTypeId: type, year: 2026, delta: "0", note: "x y z" }).success,
+      adjustmentSchema.safeParse({
+        companyId: company,
+        employeeId: company,
+        leaveTypeId: type,
+        year: 2026,
+        delta: "0",
+        note: "x y z",
+      }).success,
     ).toBe(false);
   });
 });

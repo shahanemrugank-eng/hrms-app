@@ -6,11 +6,15 @@ import {
   Bell,
   Building2,
   CalendarDays,
+  CheckSquare,
   Clock,
   Contact,
   Home,
   Layers,
+  List,
   Megaphone,
+  Plane,
+  Scale,
   ScrollText,
   Shield,
   Users,
@@ -33,6 +37,10 @@ const icons: Record<NavIcon, LucideIcon> = {
   calendar: CalendarDays,
   layers: Layers,
   clock: Clock,
+  plane: Plane,
+  check: CheckSquare,
+  list: List,
+  scale: Scale,
 };
 
 export interface NavSection {
