@@ -195,6 +195,58 @@ begin
 end;
 $$;
 
+-- Module 02: people and calendar.
+--   Company A: department Engineering; employees
+--     E001 a_admin (no manager), E002 a_manager -> a_admin, E003 a_member -> a_manager, E004 a_admin2
+--     all in state MH, joined 2025-01-01, on the default work week (Sat + Sun off)
+--   Company B: E101 b_admin, E102 b_member -> b_admin; private record, document, announcement, holiday.
+create or replace function tests.seed_02() returns void
+language plpgsql security definer set search_path = '' as $$
+declare a uuid := tests.id('a'); b uuid := tests.id('b'); d_a uuid; d_b uuid; e uuid;
+begin
+  insert into public.departments (company_id, name) values (a, 'Engineering') returning id into d_a;
+  insert into public.departments (company_id, name) values (b, 'Operations') returning id into d_b;
+  insert into tests.ids values ('dept_a', d_a), ('dept_b', d_b);
+
+  insert into public.employees (company_id, membership_id, code, department_id, designation, work_state, join_date)
+  values (a, tests.id('m_a_admin'), 'E001', d_a, 'Director', 'MH', '2025-01-01') returning id into e;
+  insert into tests.ids values ('e_a_admin', e);
+  insert into public.employees (company_id, membership_id, code, department_id, designation, manager_id, work_state, join_date)
+  values (a, tests.id('m_a_manager'), 'E002', d_a, 'Lead', tests.id('e_a_admin'), 'MH', '2025-01-01') returning id into e;
+  insert into tests.ids values ('e_a_manager', e);
+  insert into public.employees (company_id, membership_id, code, department_id, designation, manager_id, work_state, join_date)
+  values (a, tests.id('m_a_member'), 'E003', d_a, 'Engineer', tests.id('e_a_manager'), 'MH', '2025-01-01') returning id into e;
+  insert into tests.ids values ('e_a_member', e);
+  insert into public.employees (company_id, membership_id, code, department_id, designation, work_state, join_date)
+  values (a, tests.id('m_a_admin2'), 'E004', d_a, 'HR', 'MH', '2025-01-01') returning id into e;
+  insert into tests.ids values ('e_a_admin2', e);
+
+  insert into public.employees (company_id, membership_id, code, department_id, designation, work_state, join_date)
+  values (b, tests.id('m_b_admin'), 'E101', d_b, 'Owner', 'KA', '2025-01-01') returning id into e;
+  insert into tests.ids values ('e_b_admin', e);
+  insert into public.employees (company_id, membership_id, code, department_id, designation, manager_id, work_state, join_date)
+  values (b, tests.id('m_b_member'), 'E102', d_b, 'Associate', tests.id('e_b_admin'), 'KA', '2025-01-01') returning id into e;
+  insert into tests.ids values ('e_b_member', e);
+
+  insert into public.employee_private (employee_id, company_id, date_of_birth, pan, pan_last4, ifsc)
+  values (tests.id('e_a_member'), a, '1995-05-05', 'v1:fixture-ciphertext-a', '234F', 'HDFC0001234'),
+         (tests.id('e_b_member'), b, '1990-01-01', 'v1:fixture-ciphertext-b', '567K', 'SBIN0001234');
+
+  insert into public.documents (company_id, employee_id, type, title, storage_path, uploaded_by) values
+    (a, tests.id('e_a_member'), 'id_proof', 'Aadhaar', a || '/' || tests.id('e_a_member') || '/aadhaar.pdf', tests.id('a_admin')),
+    (b, tests.id('e_b_member'), 'offer_letter', 'Offer letter', b || '/' || tests.id('e_b_member') || '/offer.pdf', tests.id('b_admin'));
+
+  insert into public.announcements (company_id, title, body, published_at, created_by) values
+    (a, 'Welcome', 'Hello A', now() - interval '1 day', tests.id('a_admin')),
+    (b, 'Welcome', 'Hello B', now() - interval '1 day', tests.id('b_admin'));
+
+  insert into public.holidays (company_id, date, name, state) values
+    (a, '2026-01-26', 'Republic Day', null),
+    (b, '2026-01-26', 'Republic Day', null);
+end;
+$$;
+
 grant execute on all functions in schema tests to authenticated, anon;
 
 select tests.seed();
+select tests.seed_02();
