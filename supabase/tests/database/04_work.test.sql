@@ -1,7 +1,7 @@
 -- Work: projects and tasks. The four required tests, plus the rules around them.
 begin;
 \ir ../helpers/setup.psql
-select plan(26);
+select plan(27);
 
 -- A second manager in company A, with their own project.
 select tests.create_user('mgr2', 'mgr2@test.local', 'Second Manager');
@@ -49,6 +49,8 @@ select throws_ok($$ insert into public.task_comments (company_id, task_id, autho
 
 -- The owner manages tasks; assignees must be members.
 select tests.login('a_manager', 'aal1');
+select lives_ok($$ insert into public.tasks (company_id, project_id, title) values (tests.id('a'), tests.id('p_a'), 'New') returning id $$,
+  'the owner creates a task and gets it back');
 select lives_ok($$ update public.tasks set due_date = '2027-01-31', estimate_minutes = 300 where id = tests.id('t_a') $$,
   'the owner changes due date and estimate');
 select throws_ok($$ update public.tasks set assignee_id = tests.id('e_a_admin2') where id = tests.id('t_a') $$,
@@ -56,8 +58,8 @@ select throws_ok($$ update public.tasks set assignee_id = tests.id('e_a_admin2')
 
 -- 3. A manager cannot edit another manager's project.
 select tests.login('mgr2', 'aal1');
-select lives_ok($$ insert into public.projects (company_id, name, code, owner_id) values (tests.id('a'), 'Mobile', 'MOB', tests.id('e_mgr2')) $$,
-  'a manager creates a project they own');
+select lives_ok($$ insert into public.projects (company_id, name, code, owner_id) values (tests.id('a'), 'Mobile', 'MOB', tests.id('e_mgr2')) returning id $$,
+  'a manager creates a project they own (and gets it back, as the app does)');
 select throws_ok($$ insert into public.projects (company_id, name, code, owner_id) values (tests.id('a'), 'Sneaky', 'SNK', tests.id('e_a_manager')) $$,
   '42501', null, 'but not one owned by someone else');
 update public.projects set name = 'Hijacked' where id = tests.id('p_a');

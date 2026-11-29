@@ -145,3 +145,22 @@ begin
   insert into public.leave_request_days (request_id, company_id, employee_id, date, fraction, leave_year)
   values (r, v_acme, v_ops, current_date + 14, 1, private.leave_year_of(v_acme, current_date + 14));
 end $$;
+
+-- Module 04: work (Acme). A project owned by the manager with a few tasks.
+do $$
+declare
+  v_acme uuid := (select id from public.companies where slug = 'acme');
+  v_mgr uuid := (select id from public.employees where code = 'AC002' and company_id = v_acme);
+  v_dev uuid := (select id from public.employees where code = 'AC003' and company_id = v_acme);
+  p uuid;
+begin
+  insert into public.projects (company_id, name, code, description, owner_id, start_date)
+  values (v_acme, 'Customer portal', 'PORTAL', 'The new self-service portal for customers.', v_mgr, current_date - 30)
+  returning id into p;
+  insert into public.project_members (project_id, company_id, employee_id) values (p, v_acme, v_dev);
+  insert into public.tasks (company_id, project_id, title, assignee_id, created_by, status, blocked_reason, priority, due_date, estimate_minutes) values
+    (v_acme, p, 'Design the sign-in page', v_dev, v_mgr, 'done', null, 'high', current_date - 10, 480),
+    (v_acme, p, 'Build the order history view', v_dev, v_mgr, 'in_progress', null, 'high', current_date + 3, 960),
+    (v_acme, p, 'Write API docs', v_dev, v_mgr, 'todo', null, 'medium', current_date - 2, 240),
+    (v_acme, p, 'Pick an email provider', v_mgr, v_mgr, 'blocked', 'Waiting for a quote', 'low', current_date + 10, 120);
+end $$;

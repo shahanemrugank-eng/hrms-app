@@ -312,14 +312,23 @@ alter table public.tasks enable row level security;
 alter table public.task_comments enable row level security;
 alter table public.task_attachments enable row level security;
 
-create policy projects_select on public.projects for select to authenticated using (public.can_see_project(id));
+-- Admin/owner are judged from the row's own columns (not by looking the project up), so INSERT ... RETURNING
+-- works: functions in a policy cannot yet see a row inserted by the same statement.
+create policy projects_select on public.projects for select to authenticated
+  using (
+    public.is_company_admin(company_id)
+    or owner_id = public.my_employee_id(company_id)
+    or public.has_support_access(company_id)
+    or public.can_see_project(id)
+  );
 create policy projects_insert on public.projects for insert to authenticated
   with check (
     public.is_company_admin(company_id)
     or (public.my_role(company_id) = 'manager' and owner_id = public.my_employee_id(company_id))
   );
 create policy projects_update on public.projects for update to authenticated
-  using (public.can_manage_project(id)) with check (public.can_manage_project(id));
+  using (public.is_company_admin(company_id) or owner_id = public.my_employee_id(company_id))
+  with check (public.is_company_admin(company_id) or owner_id = public.my_employee_id(company_id));
 
 create policy project_members_select on public.project_members for select to authenticated
   using (public.can_see_project(project_id));
