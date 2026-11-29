@@ -193,7 +193,11 @@ export function WeekGrid({
           ) : null}
           {weekEditable ? (
             <>
-              <Button variant="outline" disabled={pending || changed.length === 0} onClick={onSave}>
+              <Button
+                variant="outline"
+                disabled={pending || (changed.length === 0 && invalid.length === 0)}
+                onClick={onSave}
+              >
                 Save
               </Button>
               <Button disabled={pending} onClick={onSubmit}>

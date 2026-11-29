@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { FormError, SubmitButton, useActionToast } from "@/components/shared/form";
+import { FormError, SubmitButton } from "@/components/shared/form";
 import { EmptyState } from "@/components/shared/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { formatMinutes } from "@/features/time/duration";
 import { confirmAbsence, revokeAbsence } from "@/features/time/actions";
+import type { ActionResult } from "@/lib/action";
 import { formatDate } from "@/lib/dates";
 
 function ConfirmForm({
@@ -24,11 +25,15 @@ function ConfirmForm({
   day: string;
   onDone: () => void;
 }) {
-  const [state, action] = useActionState(confirmAbsence, null);
-  useActionToast(state?.ok ? state : null);
-  useEffect(() => {
-    if (state?.ok) onDone();
-  }, [state, onDone]);
+  // Toast as soon as the action returns: the refreshed list removes this row (and this form) right after.
+  const [state, action] = useActionState(async (prev: ActionResult | null, form: FormData) => {
+    const res = await confirmAbsence(prev, form);
+    if (res.ok) {
+      toast.success(res.message ?? "Absence confirmed");
+      onDone();
+    }
+    return res;
+  }, null);
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="companyId" value={companyId} />

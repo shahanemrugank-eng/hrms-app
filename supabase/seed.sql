@@ -164,3 +164,26 @@ begin
     (v_acme, p, 'Write API docs', v_dev, v_mgr, 'todo', null, 'medium', current_date - 2, 240),
     (v_acme, p, 'Pick an email provider', v_mgr, v_mgr, 'blocked', 'Waiting for a quote', 'low', current_date + 10, 120);
 end $$;
+
+-- Module 05: time (Acme). Last week approved for the engineer; this week in progress.
+do $$
+declare
+  v_acme uuid := (select id from public.companies where slug = 'acme');
+  v_dev uuid := (select id from public.employees where code = 'AC003' and company_id = v_acme);
+  v_mgr_m uuid := (select membership_id from public.employees where code = 'AC002' and company_id = v_acme);
+  v_task uuid := (select id from public.tasks where title = 'Build the order history view');
+  v_meet uuid := (select id from public.time_categories where company_id = v_acme and name = 'Meeting');
+  v_last date := (current_date - (extract(isodow from current_date)::int - 1)) - 7;
+  ts uuid;
+  d int;
+begin
+  insert into public.timesheets (company_id, employee_id, week_start, status, approver_id, submitted_at, decided_at, decided_by)
+  values (v_acme, v_dev, v_last, 'approved', v_mgr_m, now() - interval '3 days', now() - interval '2 days', v_mgr_m)
+  returning id into ts;
+  for d in 0..4 loop
+    insert into public.time_entries (company_id, timesheet_id, employee_id, work_date, task_id, minutes)
+    values (v_acme, ts, v_dev, v_last + d, v_task, 420);
+    insert into public.time_entries (company_id, timesheet_id, employee_id, work_date, category_id, minutes)
+    values (v_acme, ts, v_dev, v_last + d, v_meet, 60);
+  end loop;
+end $$;
