@@ -15,7 +15,8 @@ export type NavIcon =
   | "plane"
   | "check"
   | "list"
-  | "scale";
+  | "scale"
+  | "kanban";
 
 export interface NavItem {
   href: string;
@@ -30,6 +31,7 @@ export const companyNav: NavItem[] = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/leave", label: "Leave", icon: "plane", capability: "leave.apply" },
   { href: "/approvals", label: "Approvals", icon: "check", capability: "approvals.view" },
+  { href: "/work", label: "Work", icon: "kanban", capability: "work.view" },
   { href: "/people", label: "People", icon: "contact", capability: "people.read" },
   { href: "/announcements", label: "Announcements", icon: "megaphone", capability: "announcements.read" },
   { href: "/holidays", label: "Holidays", icon: "calendar", capability: "calendar.read" },

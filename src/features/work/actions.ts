@@ -34,7 +34,10 @@ async function usersOfEmployees(employeeIds: (string | null | undefined)[]): Pro
   const { data: ms } = await admin
     .from("memberships")
     .select("user_id")
-    .in("id", (emps ?? []).map((e) => e.membership_id))
+    .in(
+      "id",
+      (emps ?? []).map((e) => e.membership_id),
+    )
     .eq("status", "active");
   return (ms ?? []).map((m) => m.user_id);
 }
@@ -82,7 +85,11 @@ export async function saveProject(_prev: ActionResult<string> | null, form: Form
   }
 }
 
-export async function addProjectMember(companyId: string, projectId: string, employeeId: string): Promise<ActionResult> {
+export async function addProjectMember(
+  companyId: string,
+  projectId: string,
+  employeeId: string,
+): Promise<ActionResult> {
   try {
     const { supabase } = await member(companyId);
     const { error } = await supabase
@@ -96,7 +103,11 @@ export async function addProjectMember(companyId: string, projectId: string, emp
   return ok(undefined, "Member added");
 }
 
-export async function removeProjectMember(companyId: string, projectId: string, employeeId: string): Promise<ActionResult> {
+export async function removeProjectMember(
+  companyId: string,
+  projectId: string,
+  employeeId: string,
+): Promise<ActionResult> {
   try {
     const { supabase } = await member(companyId);
     const { data, error } = await supabase
@@ -223,7 +234,9 @@ export async function addComment(companyId: string, taskId: string, body: string
       .eq("id", taskId)
       .single();
     if (task) {
-      const users = (await usersOfEmployees([task.assignee_id, task.projects?.owner_id])).filter((u) => u !== session.userId);
+      const users = (await usersOfEmployees([task.assignee_id, task.projects?.owner_id])).filter(
+        (u) => u !== session.userId,
+      );
       await notify({
         companyId,
         userIds: users,
@@ -250,7 +263,12 @@ export async function uploadTaskAttachment(_prev: ActionResult | null, form: For
     const { supabase, employeeId } = await member(companyId);
     if (!employeeId) return fail("You need an employee record to upload.");
     // Visible task = allowed project; check before writing anything to storage.
-    const { data: task } = await supabase.from("tasks").select("project_id").eq("id", taskId).eq("company_id", companyId).maybeSingle();
+    const { data: task } = await supabase
+      .from("tasks")
+      .select("project_id")
+      .eq("id", taskId)
+      .eq("company_id", companyId)
+      .maybeSingle();
     if (!task) return fail("Task not found.");
     const path = await uploadFile("tasks", companyId, taskId, file);
     const { error } = await supabase.from("task_attachments").insert({

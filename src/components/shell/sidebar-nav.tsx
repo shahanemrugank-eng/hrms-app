@@ -10,6 +10,7 @@ import {
   Clock,
   Contact,
   Home,
+  KanbanSquare,
   Layers,
   List,
   Megaphone,
@@ -41,6 +42,7 @@ const icons: Record<NavIcon, LucideIcon> = {
   check: CheckSquare,
   list: List,
   scale: Scale,
+  kanban: KanbanSquare,
 };
 
 export interface NavSection {

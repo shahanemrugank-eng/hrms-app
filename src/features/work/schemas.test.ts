@@ -9,7 +9,8 @@ describe("work schemas", () => {
     expect(projectSchema.parse({ companyId: id, name: "Website", code: "web" }).code).toBe("WEB");
     expect(projectSchema.safeParse({ companyId: id, name: "X", code: "1A" }).success).toBe(false);
     expect(
-      projectSchema.safeParse({ companyId: id, name: "X", code: "XX", startDate: "2026-05-01", endDate: "2026-04-01" }).success,
+      projectSchema.safeParse({ companyId: id, name: "X", code: "XX", startDate: "2026-05-01", endDate: "2026-04-01" })
+        .success,
     ).toBe(false);
   });
 

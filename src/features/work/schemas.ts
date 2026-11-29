@@ -34,9 +34,9 @@ export const STATUS_LABELS: Record<TaskStatus, string> = {
 };
 
 /** "1.5" hours → 90 minutes; "" → null. */
-export const hoursToMinutes = z.union([z.literal(""), z.coerce.number().positive("Estimate must be positive").max(1000)]).transform((h) =>
-  h === "" ? null : Math.round(h * 60),
-);
+export const hoursToMinutes = z
+  .union([z.literal(""), z.coerce.number().positive("Estimate must be positive").max(1000)])
+  .transform((h) => (h === "" ? null : Math.round(h * 60)));
 
 export const taskSchema = z.object({
   companyId: z.uuid(),
