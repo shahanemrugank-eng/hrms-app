@@ -16,7 +16,7 @@ create schema if not exists tests;
 grant usage on schema tests to authenticated, anon;
 
 create table tests.ids (key text primary key, id uuid not null);
-grant select on tests.ids to authenticated, anon;
+grant select, insert on tests.ids to authenticated, anon;
 
 create or replace function tests.id(p_key text) returns uuid
 language sql stable security definer set search_path = '' as $$
@@ -246,7 +246,47 @@ begin
 end;
 $$;
 
+-- Module 03: leave. Company A types: CL (yearly 12), EL (monthly 18, carry 30), SL (yearly 8, may go negative),
+-- LWP (unpaid), SW (counts non-working days). Company B: CL plus one request, its days, a ledger row and a
+-- payroll lock, so isolation tests cover every leave table. Nothing is credited for A: tests run the accrual.
+create or replace function tests.seed_03() returns void
+language plpgsql security definer set search_path = '' as $$
+declare a uuid := tests.id('a'); b uuid := tests.id('b'); t uuid; r uuid;
+begin
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual, carry_forward_max, allow_half_day, allow_negative, count_non_working_days)
+  values (a, 'Casual leave', 'CL', true, 12, 'yearly', 0, true, false, false) returning id into t;
+  insert into tests.ids values ('lt_a_cl', t);
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual, carry_forward_max, allow_half_day, allow_negative, count_non_working_days)
+  values (a, 'Earned leave', 'EL', true, 18, 'monthly', 30, true, false, false) returning id into t;
+  insert into tests.ids values ('lt_a_el', t);
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual, carry_forward_max, allow_half_day, allow_negative, count_non_working_days)
+  values (a, 'Sick leave', 'SL', true, 8, 'yearly', 0, false, true, false) returning id into t;
+  insert into tests.ids values ('lt_a_sl', t);
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual, carry_forward_max, allow_half_day, allow_negative, count_non_working_days)
+  values (a, 'Leave without pay', 'LWP', false, 0, 'yearly', 0, true, false, false) returning id into t;
+  insert into tests.ids values ('lt_a_lwp', t);
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual, carry_forward_max, allow_half_day, allow_negative, count_non_working_days)
+  values (a, 'Sandwich leave', 'SW', true, 12, 'yearly', 0, true, false, true) returning id into t;
+  insert into tests.ids values ('lt_a_sw', t);
+
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual)
+  values (b, 'Casual leave', 'CL', true, 12, 'yearly') returning id into t;
+  insert into tests.ids values ('lt_b_cl', t);
+  insert into public.leave_ledger (company_id, employee_id, leave_type_id, leave_year, delta, kind, period)
+  values (b, tests.id('e_b_member'), t, 2026, 12, 'accrual', '2026-01-01');
+  insert into public.leave_requests (company_id, employee_id, leave_type_id, from_date, to_date, days, reason, status, approver_id)
+  values (b, tests.id('e_b_member'), t, '2026-02-02', '2026-02-03', 2, 'Family function', 'submitted', tests.id('m_b_admin'))
+  returning id into r;
+  insert into tests.ids values ('req_b', r);
+  insert into public.leave_request_days (request_id, company_id, employee_id, date, fraction, leave_year, live) values
+    (r, b, tests.id('e_b_member'), '2026-02-02', 1, 2026, true),
+    (r, b, tests.id('e_b_member'), '2026-02-03', 1, 2026, true);
+  insert into public.payroll_month_locks (company_id, month) values (b, '2025-12-01');
+end;
+$$;
+
 grant execute on all functions in schema tests to authenticated, anon;
 
 select tests.seed();
 select tests.seed_02();
+select tests.seed_03();
