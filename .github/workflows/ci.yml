@@ -18,6 +18,8 @@ env:
   NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-a-secret
   NEXT_PUBLIC_APP_URL: http://localhost:3000
   SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-key-not-a-secret
+  # 32 zero bytes: a test-only key, never used for real data.
+  PII_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
@@ -65,7 +67,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Start local Supabase (auth, API and the Mailpit mail catcher)
-        run: pnpm exec supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: pnpm exec supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - name: Point the app at the local Supabase
         run: |
           eval "$(pnpm exec supabase status -o env)"

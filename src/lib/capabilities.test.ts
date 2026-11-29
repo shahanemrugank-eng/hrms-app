@@ -16,6 +16,10 @@ describe("capabilities", () => {
       expect(can(role, "people.manage")).toBe(false);
       expect(can(role, "audit.read")).toBe(false);
       expect(can(role, "support.grant")).toBe(false);
+      expect(can(role, "people.private")).toBe(false);
+      expect(can(role, "calendar.manage")).toBe(false);
+      expect(can(role, "announcements.manage")).toBe(false);
+      expect(can(role, "people.read")).toBe(true);
     }
   });
 

@@ -3,6 +3,55 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      announcements: {
+        Row: {
+          body: string;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          published_at: string | null;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          published_at?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          body?: string;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          published_at?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "announcements_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "announcements_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -97,6 +146,269 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "memberships";
             referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      departments: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          id: string;
+          name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "departments_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      documents: {
+        Row: {
+          archived_at: string | null;
+          company_id: string;
+          created_at: string;
+          employee_id: string;
+          id: string;
+          storage_path: string;
+          title: string;
+          type: string;
+          uploaded_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          company_id: string;
+          created_at?: string;
+          employee_id: string;
+          id?: string;
+          storage_path: string;
+          title: string;
+          type: string;
+          uploaded_by?: string | null;
+        };
+        Update: {
+          archived_at?: string | null;
+          company_id?: string;
+          created_at?: string;
+          employee_id?: string;
+          id?: string;
+          storage_path?: string;
+          title?: string;
+          type?: string;
+          uploaded_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "documents_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "documents_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      employee_private: {
+        Row: {
+          bank_account: string | null;
+          bank_account_last4: string | null;
+          company_id: string;
+          created_at: string;
+          date_of_birth: string | null;
+          employee_id: string;
+          esi_number: string | null;
+          ifsc: string | null;
+          pan: string | null;
+          pan_last4: string | null;
+          uan: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bank_account?: string | null;
+          bank_account_last4?: string | null;
+          company_id: string;
+          created_at?: string;
+          date_of_birth?: string | null;
+          employee_id: string;
+          esi_number?: string | null;
+          ifsc?: string | null;
+          pan?: string | null;
+          pan_last4?: string | null;
+          uan?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          bank_account?: string | null;
+          bank_account_last4?: string | null;
+          company_id?: string;
+          created_at?: string;
+          date_of_birth?: string | null;
+          employee_id?: string;
+          esi_number?: string | null;
+          ifsc?: string | null;
+          pan?: string | null;
+          pan_last4?: string | null;
+          uan?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "employee_private_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      employees: {
+        Row: {
+          code: string;
+          company_id: string;
+          created_at: string;
+          department_id: string | null;
+          designation: string | null;
+          exit_date: string | null;
+          id: string;
+          join_date: string;
+          manager_id: string | null;
+          membership_id: string;
+          photo_path: string | null;
+          updated_at: string;
+          work_state: string | null;
+          work_week_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          company_id: string;
+          created_at?: string;
+          department_id?: string | null;
+          designation?: string | null;
+          exit_date?: string | null;
+          id?: string;
+          join_date: string;
+          manager_id?: string | null;
+          membership_id: string;
+          photo_path?: string | null;
+          updated_at?: string;
+          work_state?: string | null;
+          work_week_id?: string | null;
+        };
+        Update: {
+          code?: string;
+          company_id?: string;
+          created_at?: string;
+          department_id?: string | null;
+          designation?: string | null;
+          exit_date?: string | null;
+          id?: string;
+          join_date?: string;
+          manager_id?: string | null;
+          membership_id?: string;
+          photo_path?: string | null;
+          updated_at?: string;
+          work_state?: string | null;
+          work_week_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "employees_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "employees_department_id_company_id_fkey";
+            columns: ["department_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "departments";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "employees_manager_id_company_id_fkey";
+            columns: ["manager_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "employees_membership_id_company_id_fkey";
+            columns: ["membership_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "employees_work_week_id_company_id_fkey";
+            columns: ["work_week_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "work_weeks";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      holidays: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          date: string;
+          id: string;
+          name: string;
+          state: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          date: string;
+          id?: string;
+          name: string;
+          state?: string | null;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          date?: string;
+          id?: string;
+          name?: string;
+          state?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "holidays_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -368,13 +680,78 @@ export type Database = {
           },
         ];
       };
+      work_weeks: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          hours_per_day: number;
+          id: string;
+          is_default: boolean;
+          name: string;
+          updated_at: string;
+          weekly_offs: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          hours_per_day?: number;
+          id?: string;
+          is_default?: boolean;
+          name: string;
+          updated_at?: string;
+          weekly_offs?: NonNullable<Json>;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          hours_per_day?: number;
+          id?: string;
+          is_default?: boolean;
+          name?: string;
+          updated_at?: string;
+          weekly_offs?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "work_weeks_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
       accept_invitation: { Args: { p_token: string }; Returns: string };
+      approver_for: { Args: { p_employee_id: string }; Returns: string };
       can_read_company: { Args: { p_company_id: string }; Returns: boolean };
+      company_directory: {
+        Args: { p_company_id: string };
+        Returns: {
+          code: string;
+          department: string;
+          department_id: string;
+          designation: string;
+          email: string;
+          employee_id: string;
+          exit_date: string;
+          full_name: string;
+          join_date: string;
+          manager_id: string;
+          manager_name: string;
+          membership_id: string;
+          membership_status: Database["public"]["Enums"]["membership_status"];
+          photo_path: string;
+          work_state: string;
+          work_week_id: string;
+        }[];
+      };
+      deactivate_member: { Args: { p_membership_id: string; p_replacement_employee?: string }; Returns: undefined };
       get_invitation: {
         Args: { p_token: string };
         Returns: {
@@ -385,9 +762,18 @@ export type Database = {
         }[];
       };
       has_support_access: { Args: { p_company_id: string }; Returns: boolean };
+      import_employees: {
+        Args: { p_commit: boolean; p_company_id: string; p_rows: Json };
+        Returns: {
+          field: string;
+          message: string;
+          row_no: number;
+        }[];
+      };
       is_company_admin: { Args: { p_company_id: string }; Returns: boolean };
       is_member: { Args: { p_company_id: string }; Returns: boolean };
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      manages: { Args: { p_employee_id: string }; Returns: boolean };
       my_companies: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -399,6 +785,7 @@ export type Database = {
           timezone: string;
         }[];
       };
+      my_employee_id: { Args: { p_company_id: string }; Returns: string };
       my_role: { Args: { p_company_id: string }; Returns: Database["public"]["Enums"]["member_role"] };
       platform_company_overview: {
         Args: Record<PropertyKey, never>;
@@ -413,10 +800,13 @@ export type Database = {
           status: Database["public"]["Enums"]["company_status"];
         }[];
       };
+      reassign_reports: { Args: { p_from_employee: string; p_to_employee: string }; Returns: number };
       record_audit_event: {
         Args: { p_action: string; p_company_id: string; p_details?: Json; p_entity: string; p_entity_id?: string };
         Returns: undefined;
       };
+      set_default_work_week: { Args: { p_work_week_id: string }; Returns: undefined };
+      working_days: { Args: { p_employee_id: string; p_from: string; p_to: string }; Returns: string[] };
     };
     Enums: {
       company_status: "active" | "suspended";

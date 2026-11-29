@@ -1,0 +1,78 @@
+import "server-only";
+
+import { randomUUID } from "node:crypto";
+
+import { createAdminClient } from "@/lib/supabase/admin";
+
+/**
+ * Private buckets. There are no storage policies for users at all: every upload and download goes
+ * through server code that has first checked access in the database (row-level security), then uses
+ * the service role here. Downloads are short-lived signed links.
+ */
+export const BUCKETS = {
+  documents: {
+    id: "employee-documents",
+    maxBytes: 10 * 1024 * 1024,
+    types: ["application/pdf", "image/png", "image/jpeg"],
+  },
+  photos: { id: "employee-photos", maxBytes: 2 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp"] },
+} as const;
+
+export type BucketName = keyof typeof BUCKETS;
+
+const ensured = new Set<string>();
+
+async function ensureBucket(name: BucketName) {
+  const b = BUCKETS[name];
+  if (ensured.has(b.id)) return;
+  const storage = createAdminClient().storage;
+  const { data } = await storage.getBucket(b.id);
+  if (!data) {
+    const { error } = await storage.createBucket(b.id, {
+      public: false,
+      fileSizeLimit: b.maxBytes,
+      allowedMimeTypes: [...b.types],
+    });
+    if (error && !/already exists/i.test(error.message)) throw error;
+  }
+  ensured.add(b.id);
+}
+
+export function checkFile(name: BucketName, file: File): string | null {
+  const b = BUCKETS[name];
+  if (!file || file.size === 0) return "Choose a file.";
+  if (file.size > b.maxBytes) return `The file is too large (max ${Math.round(b.maxBytes / 1024 / 1024)} MB).`;
+  if (!(b.types as readonly string[]).includes(file.type)) return "This file type is not allowed.";
+  return null;
+}
+
+const EXT: Record<string, string> = {
+  "application/pdf": "pdf",
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+};
+
+/** Upload to `<companyId>/<employeeId>/<random>.<ext>`; returns the storage path. */
+export async function uploadFile(name: BucketName, companyId: string, employeeId: string, file: File) {
+  await ensureBucket(name);
+  const path = `${companyId}/${employeeId}/${randomUUID()}.${EXT[file.type] ?? "bin"}`;
+  const { error } = await createAdminClient()
+    .storage.from(BUCKETS[name].id)
+    .upload(path, file, { contentType: file.type, upsert: false });
+  if (error) throw error;
+  return path;
+}
+
+export async function signedUrl(name: BucketName, path: string, seconds = 60): Promise<string | null> {
+  const { data } = await createAdminClient().storage.from(BUCKETS[name].id).createSignedUrl(path, seconds);
+  return data?.signedUrl ?? null;
+}
+
+export async function signedUrls(name: BucketName, paths: string[], seconds = 3600): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!paths.length) return out;
+  const { data } = await createAdminClient().storage.from(BUCKETS[name].id).createSignedUrls(paths, seconds);
+  for (const item of data ?? []) if (item.path && item.signedUrl) out.set(item.path, item.signedUrl);
+  return out;
+}

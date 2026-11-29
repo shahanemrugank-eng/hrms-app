@@ -7,6 +7,12 @@ export type Role = "admin" | "manager" | "member";
 
 export const CAPABILITIES = {
   "company.read": ["admin", "manager", "member"],
+  "people.read": ["admin", "manager", "member"],
+  "people.private": ["admin"],
+  "calendar.read": ["admin", "manager", "member"],
+  "calendar.manage": ["admin"],
+  "announcements.read": ["admin", "manager", "member"],
+  "announcements.manage": ["admin"],
   "company.settings": ["admin"],
   "people.manage": ["admin"],
   "audit.read": ["admin"],
@@ -16,7 +22,15 @@ export const CAPABILITIES = {
 export type Capability = keyof typeof CAPABILITIES;
 
 /** Pages a platform admin may VIEW (read-only) through a support grant. */
-export const SUPPORT_VIEWABLE: readonly Capability[] = ["company.read", "company.settings", "people.manage"];
+export const SUPPORT_VIEWABLE: readonly Capability[] = [
+  "company.read",
+  "company.settings",
+  "people.manage",
+  "people.read",
+  "calendar.read",
+  "calendar.manage",
+  "announcements.read",
+];
 
 export function can(role: Role | null | undefined, capability: Capability): boolean {
   if (!role) return false;
