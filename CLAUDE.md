@@ -111,6 +111,18 @@ docs/modules/             module specs
   insert-and-return in pgTAP.
 - PL/pgSQL: a trigger shared by several tables must read fields via `to_jsonb(new) ->> 'col'`, not `NEW.col`.
 
+## Time (module 05) — reuse, don't reinvent
+
+- `expected_minutes(employee, from, to)` is THE expected-hours calculation (work week hours on `working_days`, less
+  approved leave). Payroll and reports call it; never recompute it in TypeScript.
+- Entry rules (own time only, week locks, 7-day rule, closed projects, 24 h/day, payroll lock) live in
+  `private.time_entries_guard`. `save_time_cells` is SECURITY INVOKER on purpose: RLS and the guard apply as for
+  a direct write, and one call saves all cells or none.
+- Absences are confirmed and revoked only through `confirm_absence` / `revoke_absence`; payroll reads
+  `absences where revoked_at is null`.
+- SQL gotcha: `least()`/`greatest()` ignore nulls (`least(null, 1)` is 1): `coalesce` first.
+- UI: when an action's revalidation removes the form that ran it, toast in the action wrapper, not in an effect.
+
 ## Commands
 
 `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:db` · `pnpm test:e2e` · `pnpm db:reset` · `pnpm db:new <name>` · `pnpm db:types`
