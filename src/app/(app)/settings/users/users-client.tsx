@@ -187,10 +187,12 @@ export function MembersTable({
   companyId,
   rows,
   readOnly,
+  replacements,
 }: {
   companyId: string;
   rows: MemberRow[];
   readOnly: boolean;
+  replacements: Replacement[];
 }) {
   const columns: ColumnDef<MemberRow, unknown>[] = [
     {
