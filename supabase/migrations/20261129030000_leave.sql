@@ -412,7 +412,7 @@ begin
   if to_regclass('pg_temp.leave_apply_days') is null then
     create temp table leave_apply_days (day date, fraction numeric, leave_year int) on commit drop;
   end if;
-  delete from pg_temp.leave_apply_days;
+  delete from pg_temp.leave_apply_days where true; -- the API refuses DELETE without WHERE
   insert into pg_temp.leave_apply_days
     select * from public.leave_days(v_emp, p_type, p_from, p_to, p_from_half, p_to_half);
   select sum(fraction) into v_days from pg_temp.leave_apply_days;

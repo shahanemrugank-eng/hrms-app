@@ -106,3 +106,42 @@ begin
   insert into public.announcements (company_id, title, body, published_at)
   values (v_acme, 'Welcome to the new HR system', E'Leave, people and documents now live here.\nAsk the People team if anything looks wrong.', now());
 end $$;
+
+-- Module 03: leave (Acme). Types, credits up to today, and a few requests.
+do $$
+declare
+  v_acme uuid := (select id from public.companies where slug = 'acme');
+  v_member uuid := (select e.id from public.employees e where e.code = 'AC003' and e.company_id = v_acme);
+  v_ops uuid := (select e.id from public.employees e where e.code = 'AC004' and e.company_id = v_acme);
+  v_cl uuid;
+  v_el uuid;
+  v_mgr_membership uuid := (select e.membership_id from public.employees e where e.code = 'AC002' and e.company_id = v_acme);
+  v_admin_membership uuid := (select e.membership_id from public.employees e where e.code = 'AC001' and e.company_id = v_acme);
+  r uuid;
+begin
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual, carry_forward_max, allow_half_day)
+  values (v_acme, 'Casual leave', 'CL', true, 12, 'yearly', 0, true) returning id into v_cl;
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual, carry_forward_max, allow_half_day)
+  values (v_acme, 'Earned leave', 'EL', true, 18, 'monthly', 30, true) returning id into v_el;
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual, allow_half_day, allow_negative)
+  values (v_acme, 'Sick leave', 'SL', true, 8, 'yearly', false, true);
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual)
+  values (v_acme, 'Leave without pay', 'LWP', false, 0, 'yearly');
+
+  perform public.run_leave_accrual(v_acme, null);
+
+  -- An approved past request (with its debit) and a pending one for the manager to approve.
+  insert into public.leave_requests (company_id, employee_id, leave_type_id, from_date, to_date, days, reason, status, approver_id, decided_at, decided_by)
+  values (v_acme, v_member, v_cl, current_date - 20, current_date - 20, 1, 'Personal work', 'approved', v_mgr_membership, now(), v_mgr_membership)
+  returning id into r;
+  insert into public.leave_request_days (request_id, company_id, employee_id, date, fraction, leave_year)
+  values (r, v_acme, v_member, current_date - 20, 1, private.leave_year_of(v_acme, current_date - 20));
+  insert into public.leave_ledger (company_id, employee_id, leave_type_id, leave_year, delta, kind, request_id)
+  values (v_acme, v_member, v_cl, private.leave_year_of(v_acme, current_date - 20), -1, 'debit', r);
+
+  insert into public.leave_requests (company_id, employee_id, leave_type_id, from_date, to_date, days, reason, status, approver_id)
+  values (v_acme, v_ops, v_el, current_date + 14, current_date + 14, 1, 'Wedding in the family', 'submitted', v_admin_membership)
+  returning id into r;
+  insert into public.leave_request_days (request_id, company_id, employee_id, date, fraction, leave_year)
+  values (r, v_acme, v_ops, current_date + 14, 1, private.leave_year_of(v_acme, current_date + 14));
+end $$;
