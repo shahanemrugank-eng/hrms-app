@@ -24,6 +24,7 @@ const tones: Record<string, Tone> = {
   inactive: "outline",
   cancelled: "outline",
   closed: "outline",
+  exited: "outline",
 };
 
 export function statusLabel(status: string): string {

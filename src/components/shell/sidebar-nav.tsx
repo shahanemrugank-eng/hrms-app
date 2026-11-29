@@ -2,7 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Building2, Home, ScrollText, Shield, Users, type LucideIcon } from "lucide-react";
+import {
+  Bell,
+  Building2,
+  CalendarDays,
+  Clock,
+  Contact,
+  Home,
+  Layers,
+  Megaphone,
+  ScrollText,
+  Shield,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -15,6 +28,11 @@ const icons: Record<NavIcon, LucideIcon> = {
   scroll: ScrollText,
   bell: Bell,
   shield: Shield,
+  contact: Contact,
+  megaphone: Megaphone,
+  calendar: CalendarDays,
+  layers: Layers,
+  clock: Clock,
 };
 
 export interface NavSection {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { startTransition, useActionState, useEffect } from "react";
 import { useFormStatus } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -12,9 +12,11 @@ import type { ActionResult } from "@/lib/action";
 export function SubmitButton({
   children,
   pendingLabel,
+  pending: pendingProp,
   ...props
-}: React.ComponentProps<typeof Button> & { pendingLabel?: string }) {
-  const { pending } = useFormStatus();
+}: React.ComponentProps<typeof Button> & { pendingLabel?: string; pending?: boolean }) {
+  const status = useFormStatus();
+  const pending = pendingProp ?? status.pending;
   return (
     <Button type="submit" disabled={pending || props.disabled} {...props}>
       {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
@@ -59,4 +61,18 @@ export function useActionToast(state: ActionResult<unknown> | null, success?: st
     if (state.ok) toast.success(state.message ?? success ?? "Saved");
     else toast.error(state.error);
   }, [state, success]);
+}
+
+/**
+ * Like useActionState, but submits without React's automatic form reset, so what the user typed
+ * survives a validation error. Use with <form onSubmit={onSubmit}> and <SubmitButton pending={pending}>.
+ */
+export function useFormAction<S>(action: (prev: S | null, form: FormData) => Promise<S>) {
+  const [state, dispatch, pending] = useActionState(action, null);
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => dispatch(data));
+  };
+  return [state, onSubmit, pending] as const;
 }

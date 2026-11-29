@@ -18,7 +18,10 @@ export async function parseWeeklyOffs(form: FormData): Promise<Record<string, "a
     const mode = String(form.get(`day_${d}`) ?? "work");
     if (mode === "all") offs[String(d)] = "all";
     if (mode === "some") {
-      const weeks = form.getAll(`weeks_${d}`).map(Number).filter((n) => n >= 1 && n <= 5);
+      const weeks = form
+        .getAll(`weeks_${d}`)
+        .map(Number)
+        .filter((n) => n >= 1 && n <= 5);
       if (weeks.length) offs[String(d)] = [...new Set(weeks)].sort();
     }
   }
@@ -70,7 +73,8 @@ export async function deleteWorkWeek(companyId: string, id: string): Promise<Act
   try {
     const { supabase } = await requireCapability(companyId, "calendar.manage");
     const { error } = await supabase.from("work_weeks").delete().eq("id", id).eq("company_id", companyId);
-    if (error) return fail(error.code === "23503" ? "Some people use this work week. Move them first." : friendlyError(error));
+    if (error)
+      return fail(error.code === "23503" ? "Some people use this work week. Move them first." : friendlyError(error));
   } catch (error) {
     return fail(friendlyError(error));
   }
@@ -82,7 +86,14 @@ const holidaySchema = z.object({
   companyId: z.uuid(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date"),
   name: z.string().trim().min(1, "Enter a name").max(120),
-  state: z.union([z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Use a two-letter state code, e.g. MH"), z.literal("")]),
+  state: z.union([
+    z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{2}$/, "Use a two-letter state code, e.g. MH"),
+    z.literal(""),
+  ]),
 });
 
 export async function addHoliday(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { companyNav, platformNav } from "@/components/shell/nav";
+import { companyNav, platformNav, settingsNav } from "@/components/shell/nav";
 import type { NavSection } from "@/components/shell/sidebar-nav";
 import type { TopBarProps } from "@/components/shell/top-bar";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +18,8 @@ export async function shellProps(session: Session, company: ActiveCompany | null
   const sections: NavSection[] = [];
   if (mode === "company" && company) {
     sections.push({ items: companyNav.filter((i) => !i.capability || canView(company, i.capability)) });
+    const settings = settingsNav.filter((i) => !i.capability || canView(company, i.capability));
+    if (settings.length) sections.push({ title: "Settings", items: settings });
   }
   if (session.isPlatformAdmin) sections.push({ title: "Platform", items: platformNav });
 

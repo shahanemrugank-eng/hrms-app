@@ -62,7 +62,13 @@ async function provisionAccounts(rows: EmployeeRow[]) {
   }
 }
 
-async function inviteNewPeople(supabase: Client, companyId: string, companyName: string, invitedBy: string, emails: string[]) {
+async function inviteNewPeople(
+  supabase: Client,
+  companyId: string,
+  companyName: string,
+  invitedBy: string,
+  emails: string[],
+) {
   const { data } = await supabase
     .from("memberships")
     .select("status, role, profiles!inner(email)")
@@ -132,7 +138,10 @@ export async function previewImport(companyId: string, csv: string): Promise<Act
 }
 
 /** Save a CSV: all rows or none. */
-export async function commitImport(companyId: string, csv: string): Promise<ActionResult<{ imported: number; errors: RowError[] }>> {
+export async function commitImport(
+  companyId: string,
+  csv: string,
+): Promise<ActionResult<{ imported: number; errors: RowError[] }>> {
   const input = csvInput.safeParse({ companyId, csv });
   if (!input.success) return fail(firstIssue(input.error));
   try {
@@ -142,7 +151,10 @@ export async function commitImport(companyId: string, csv: string): Promise<Acti
     const result = await saveRows(companyId, rows);
     if (result.errors.length) return ok({ imported: 0, errors: result.errors });
     revalidatePath("/people");
-    return ok({ imported: rows.length, errors: [] }, `Imported ${rows.length} people; ${result.invited} invited by email`);
+    return ok(
+      { imported: rows.length, errors: [] },
+      `Imported ${rows.length} people; ${result.invited} invited by email`,
+    );
   } catch (error) {
     return fail(error instanceof Error && error.message.startsWith("The file") ? error.message : friendlyError(error));
   }
@@ -154,9 +166,17 @@ export async function addEmployee(
 ): Promise<ActionResult<{ errors: RowError[] }>> {
   const companyId = String(form.get("companyId") ?? "");
   const raw = Object.fromEntries(
-    ["email", "full_name", "code", "department", "designation", "manager_code", "work_state", "work_week", "join_date"].map(
-      (k) => [k, String(form.get(k) ?? "")],
-    ),
+    [
+      "email",
+      "full_name",
+      "code",
+      "department",
+      "designation",
+      "manager_code",
+      "work_state",
+      "work_week",
+      "join_date",
+    ].map((k) => [k, String(form.get(k) ?? "")]),
   );
   const { rows, errors } = validateRows([raw]);
   if (errors.length) return ok({ errors });
@@ -174,12 +194,22 @@ const jobSchema = z.object({
   companyId: z.uuid(),
   employeeId: z.uuid(),
   full_name: z.string().trim().min(1, "Enter a name").max(120),
-  code: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$/, "Use letters, digits, - or _ (max 20)"),
+  code: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$/, "Use letters, digits, - or _ (max 20)"),
   department_id: z.union([z.uuid(), z.literal("")]),
   designation: z.string().trim().max(100),
   manager_id: z.union([z.uuid(), z.literal("")]),
   work_week_id: z.union([z.uuid(), z.literal("")]),
-  work_state: z.union([z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Use a two-letter state code"), z.literal("")]),
+  work_state: z.union([
+    z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{2}$/, "Use a two-letter state code"),
+    z.literal(""),
+  ]),
   join_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a join date"),
   exit_date: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.literal("")]),
   replacement_id: z.union([z.uuid(), z.literal("")]).optional(),
@@ -192,7 +222,10 @@ export async function updateEmployee(_prev: ActionResult | null, form: FormData)
   try {
     const { supabase } = await requireCapability(v.companyId, "people.manage");
     if (v.exit_date && v.replacement_id) {
-      const { error } = await supabase.rpc("reassign_reports", { p_from_employee: v.employeeId, p_to_employee: v.replacement_id });
+      const { error } = await supabase.rpc("reassign_reports", {
+        p_from_employee: v.employeeId,
+        p_to_employee: v.replacement_id,
+      });
       if (error) return fail(friendlyError(error));
     }
     const { data: emp, error } = await supabase
@@ -242,9 +275,14 @@ export async function savePrivateDetails(_prev: ActionResult | null, form: FormD
       esi_number: v.esi_number || null,
     };
     if (v.pan) Object.assign(update, { pan: encryptPii(v.pan), pan_last4: last4(v.pan) });
-    if (v.bank_account) Object.assign(update, { bank_account: encryptPii(v.bank_account), bank_account_last4: last4(v.bank_account) });
+    if (v.bank_account)
+      Object.assign(update, { bank_account: encryptPii(v.bank_account), bank_account_last4: last4(v.bank_account) });
 
-    const { data: existing } = await supabase.from("employee_private").select("employee_id").eq("employee_id", employeeId).maybeSingle();
+    const { data: existing } = await supabase
+      .from("employee_private")
+      .select("employee_id")
+      .eq("employee_id", employeeId)
+      .maybeSingle();
     const { error } = existing
       ? await supabase.from("employee_private").update(update).eq("employee_id", employeeId)
       : await supabase.from("employee_private").insert({ employee_id: employeeId, company_id: companyId, ...update });
@@ -274,7 +312,12 @@ export async function uploadDocument(_prev: ActionResult | null, form: FormData)
   try {
     const { supabase } = await requireCapability(v.companyId, "people.private");
     // Confirm the employee is in this company before writing anything to storage.
-    const { data: emp } = await supabase.from("employees").select("id").eq("id", v.employeeId).eq("company_id", v.companyId).maybeSingle();
+    const { data: emp } = await supabase
+      .from("employees")
+      .select("id")
+      .eq("id", v.employeeId)
+      .eq("company_id", v.companyId)
+      .maybeSingle();
     if (!emp) return fail("Employee not found.");
     const path = await uploadFile("documents", v.companyId, v.employeeId, file);
     const { error } = await supabase
@@ -351,7 +394,9 @@ export async function createDepartment(_prev: ActionResult | null, form: FormDat
   if (!parsed.success) return fail(firstIssue(parsed.error));
   try {
     const { supabase } = await requireCapability(parsed.data.companyId, "people.manage");
-    const { error } = await supabase.from("departments").insert({ company_id: parsed.data.companyId, name: parsed.data.name });
+    const { error } = await supabase
+      .from("departments")
+      .insert({ company_id: parsed.data.companyId, name: parsed.data.name });
     if (error) return fail(error.code === "23505" ? "A department with that name exists." : friendlyError(error));
   } catch (error) {
     return fail(friendlyError(error));
@@ -365,7 +410,11 @@ export async function renameDepartment(companyId: string, id: string, name: stri
   if (!parsed.success) return fail(firstIssue(parsed.error));
   try {
     const { supabase } = await requireCapability(companyId, "people.manage");
-    const { error } = await supabase.from("departments").update({ name: parsed.data.name }).eq("id", id).eq("company_id", companyId);
+    const { error } = await supabase
+      .from("departments")
+      .update({ name: parsed.data.name })
+      .eq("id", id)
+      .eq("company_id", companyId);
     if (error) return fail(error.code === "23505" ? "A department with that name exists." : friendlyError(error));
   } catch (error) {
     return fail(friendlyError(error));
@@ -378,7 +427,10 @@ export async function deleteDepartment(companyId: string, id: string): Promise<A
   try {
     const { supabase } = await requireCapability(companyId, "people.manage");
     const { error } = await supabase.from("departments").delete().eq("id", id).eq("company_id", companyId);
-    if (error) return fail(error.code === "23503" ? "People are still in this department. Move them first." : friendlyError(error));
+    if (error)
+      return fail(
+        error.code === "23503" ? "People are still in this department. Move them first." : friendlyError(error),
+      );
   } catch (error) {
     return fail(friendlyError(error));
   }

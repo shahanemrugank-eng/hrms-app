@@ -16,7 +16,12 @@ describe("employee rows", () => {
       { email: "ok@x.com", code: "E1", join_date: "2026-04-01" },
       { email: "nope", code: "bad code!", join_date: "2026-02-30", work_state: "Maharashtra" },
     ]);
-    expect(errors.map((e) => `${e.row}:${e.field}`).sort()).toEqual(["2:code", "2:email", "2:join_date", "2:work_state"]);
+    expect(errors.map((e) => `${e.row}:${e.field}`).sort()).toEqual([
+      "2:code",
+      "2:email",
+      "2:join_date",
+      "2:work_state",
+    ]);
   });
 
   it("neutralises formulas in free text", () => {
@@ -38,6 +43,15 @@ describe("private details", () => {
       esi_number: "1234567890",
     });
     expect(ok.success && ok.data.pan).toBe("ABCDE1234F");
-    expect(privateSchema.safeParse({ date_of_birth: "", pan: "ABCD1234F", bank_account: "", ifsc: "", uan: "", esi_number: "" }).success).toBe(false);
+    expect(
+      privateSchema.safeParse({
+        date_of_birth: "",
+        pan: "ABCD1234F",
+        bank_account: "",
+        ifsc: "",
+        uan: "",
+        esi_number: "",
+      }).success,
+    ).toBe(false);
   });
 });
