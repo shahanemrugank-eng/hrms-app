@@ -87,6 +87,18 @@ docs/modules/             module specs
 - Forms: use `useFormAction` from `components/shared/form.tsx` when the user's input must survive an error.
 - Do NOT add a route-level `loading.tsx` under `(app)`: it made refreshed pages after server actions hang.
 
+## Leave (module 03) — reuse, don't reinvent
+
+- Balance = sum of `leave_ledger` (append-only). Never store or edit a balance; write an `adjustment`.
+- All leave changes go through SQL functions: `apply_leave`, `decide_leave`, `cancel_leave`, `adjust_leave_balance`,
+  `run_leave_accrual`, `run_leave_year_end`. Users have no insert/update grants on requests or the ledger.
+- `leave_days(...)` counts days (preview); `leave_balances(...)` gives balance/pending/available; `team_leave(...)` shows
+  who is off without type or reason.
+- Payroll (module 05) freezes a month by inserting into `payroll_month_locks`; leave functions refuse changes there.
+- Approvals inbox: `components/shared/approvals-inbox.tsx` is generic — map new request kinds to `ApprovalItem`.
+- Supabase's API refuses `DELETE`/`UPDATE` without `WHERE` (pg-safeupdate): use `where true` in SQL functions.
+- Year-sensitive e2e tests: set the test company's leave year to start this month so dates stay in one leave year.
+
 ## Commands
 
 `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:db` · `pnpm test:e2e` · `pnpm db:reset` · `pnpm db:new <name>` · `pnpm db:types`

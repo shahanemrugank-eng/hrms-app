@@ -29,13 +29,20 @@ My balances with ledger history, apply (shows days counted, balance, teammates o
 my requests, team calendar, approvals inbox (build it generic; module 05 reuses it),
 leave type settings, admin balance adjustment with a required note.
 
+## Decisions (agreed defaults, 29 Nov 2026)
+- A request reaching into a leave year with no credit yet is refused until that year's credit exists.
+- Mid-year joiners: yearly quota × days left in the leave year ÷ days in the year; monthly types accrue from the joining month.
+- Rounding to the nearest 0.5; exact quarters round up.
+- A negative balance carries forward into the next year.
+- Accrual and year end run nightly (pg_cron, 00:30 IST) and can be run on demand from Leave balances.
+
 ## Tests that must pass
-- [ ] Half days; holiday and weekly off inside a range; range across two leave years.
-- [ ] Two simultaneous requests cannot overspend a balance.
-- [ ] Double approval writes one debit.
-- [ ] Cancel after approval restores the balance.
-- [ ] Self-approval and approving another team are refused.
-- [ ] Accrual run twice gives the same balance.
+- [x] Half days; holiday and weekly off inside a range; range across two leave years. (`03_balance_examples`)
+- [x] Two simultaneous requests cannot overspend a balance. (e2e `leave.spec`, real concurrent API calls)
+- [x] Double approval writes one debit. (`03_leave_rules`, e2e `leave.spec` concurrent)
+- [x] Cancel after approval restores the balance. (`03_balance_examples` ex 8, e2e `leave.spec`)
+- [x] Self-approval and approving another team are refused. (`03_leave_rules`)
+- [x] Accrual run twice gives the same balance. (`03_leave_rules`, `03_balance_examples` ex 10)
 
 ## Prompt
 > Read CLAUDE.md and docs/modules/03-leave.md. Plan this module only. First give me 10 worked
