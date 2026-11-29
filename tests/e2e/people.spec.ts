@@ -129,7 +129,9 @@ test("private details: encrypted, last four shown, hidden from managers; documen
   await expect(page.getByText("Document uploaded")).toBeVisible();
   const popup = page.waitForEvent("popup");
   await page.getByRole("button", { name: "Open", exact: true }).click();
-  expect((await popup).url()).toMatch(/\/storage\/v1\/object\/sign\/employee-documents\/.+token=/);
+  const tab = await popup;
+  await tab.waitForURL(/\/storage\/v1\/object\/sign\/employee-documents\/.+token=/); // a new tab starts blank
+  await tab.close();
 
   // The employee sees their own private tab but cannot edit; a colleague sees no private tab at all.
   const ctx = await browser.newContext();
