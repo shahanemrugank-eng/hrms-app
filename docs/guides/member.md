@@ -1,0 +1,34 @@
+# HRMS for everyone
+
+**Home** shows today's logged time, your open tasks, your leave balance and the latest announcements.
+
+## Every day
+
+- **Log your time** under Time: type hours like `1:30` or `1.5` in the week grid and press Save, or start the timer
+  from the top bar and stop it when you finish. A day can hold at most 24 hours.
+- On a phone, Time shows one day at a time.
+- If you forget a day, you get a reminder the next morning. A missing day is never an absence by itself.
+
+## Every week
+
+- Press **Submit week**. Your manager approves it or returns it with a note. A returned week can be edited and
+  submitted again; an approved week is locked.
+- To change an approved week or one older than 7 days, ask for a **correction**.
+
+## Leave
+
+- **Leave → Apply**: choose the type and dates; the form shows how many days count and your balance after.
+- You can cancel a request until it is decided (and approved leave that has not started yet).
+
+## Attendance (if your company uses devices)
+
+- **Attendance** shows when you were in. If you missed a punch, use **Missed a punch?** to ask an admin to add it.
+
+## Pay
+
+- **My payslips** lists your payslips once salaries are paid; open the PDF to download it.
+
+## Your data
+
+- Your manager sees your leave, time and attendance; only HR admins see salary, PAN and bank details.
+- Ask an admin for a copy of everything the app holds about you.

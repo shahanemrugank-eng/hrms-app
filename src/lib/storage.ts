@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
+import { ForbiddenError } from "@/lib/action";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -74,8 +75,46 @@ const EXT: Record<string, string> = {
   "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
 };
 
+const ZIP_TYPES = new Set([
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+]);
+
+/**
+ * Does the file's content match the type the browser declared? The declared type is chosen by the sender, so a
+ * script renamed to .pdf would otherwise be stored (and later served) as a PDF.
+ */
+export function contentMatchesType(head: Uint8Array, type: string): boolean {
+  const starts = (...bytes: number[]) => bytes.every((b, i) => head[i] === b);
+  const ascii = (offset: number, text: string) => [...text].every((ch, i) => head[offset + i] === ch.charCodeAt(0));
+  switch (type) {
+    case "application/pdf":
+      return ascii(0, "%PDF-");
+    case "image/png":
+      return starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+    case "image/jpeg":
+      return starts(0xff, 0xd8, 0xff);
+    case "image/webp":
+      return ascii(0, "RIFF") && ascii(8, "WEBP");
+    case "text/plain":
+    case "text/csv": {
+      // Text: no NUL bytes and not an HTML or SVG document in disguise.
+      if (head.includes(0)) return false;
+      const start = new TextDecoder().decode(head.subarray(0, 512)).trimStart().toLowerCase();
+      return !/^<(!doctype|html|svg|script|\?xml)/.test(start);
+    }
+    default:
+      return ZIP_TYPES.has(type) ? starts(0x50, 0x4b, 0x03, 0x04) : false;
+  }
+}
+
 /** Upload to `<companyId>/<ownerId>/<random>.<ext>` (owner = employee or task); returns the storage path. */
 export async function uploadFile(name: BucketName, companyId: string, employeeId: string, file: File) {
+  const problem = checkFile(name, file);
+  if (problem) throw new ForbiddenError(problem);
+  const head = new Uint8Array(await file.slice(0, 8192).arrayBuffer());
+  if (!contentMatchesType(head, file.type)) throw new ForbiddenError("The file's contents do not match its type.");
   await ensureBucket(name);
   const path = `${companyId}/${employeeId}/${randomUUID()}.${EXT[file.type] ?? "bin"}`;
   const { error } = await createAdminClient()

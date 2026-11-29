@@ -7,6 +7,7 @@ import { z } from "zod";
 import { fail, friendlyError, type ActionResult } from "@/lib/action";
 import { ACTIVE_COMPANY_COOKIE } from "@/lib/auth/constants";
 import { notify } from "@/lib/notify";
+import { allow, clientIp, limited, LIMITS, RATE_LIMITED } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { hashToken } from "@/lib/tokens";
@@ -51,7 +52,11 @@ async function finishAcceptance(token: string): Promise<ActionResult> {
 export async function acceptInvitation(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const token = tokenSchema.safeParse(form.get("token"));
   if (!token.success) return fail("This invitation link is not valid.");
-  return finishAcceptance(token.data);
+  const ipKey = `invitation:ip:${await clientIp()}`;
+  if (await limited(ipKey, LIMITS.invitationIp)) return fail(RATE_LIMITED);
+  const result = await finishAcceptance(token.data); // redirects on success
+  await allow(ipKey, LIMITS.invitationIp); // so only failures are counted
+  return result;
 }
 
 const newAccountSchema = z.object({
@@ -72,11 +77,16 @@ export async function createAccountAndAccept(_prev: ActionResult | null, form: F
   });
   if (!parsed.success) return fail(firstIssue(parsed.error));
   if (form.get("password") !== form.get("confirm")) return fail("The passwords do not match.");
+  const ipKey = `invitation:ip:${await clientIp()}`;
+  if (await limited(ipKey, LIMITS.invitationIp)) return fail(RATE_LIMITED);
 
   const supabase = await createClient();
   const { data: preview } = await supabase.rpc("get_invitation", { p_token: parsed.data.token });
   const invitation = preview?.[0];
-  if (!invitation || invitation.state !== "valid") return fail("This invitation is no longer valid.");
+  if (!invitation || invitation.state !== "valid") {
+    await allow(ipKey, LIMITS.invitationIp); // count wrong or stale tokens
+    return fail("This invitation is no longer valid.");
+  }
 
   const admin = createAdminClient();
   const { data: existing } = await admin.from("profiles").select("id").eq("email", invitation.email).maybeSingle();

@@ -147,6 +147,19 @@ docs/modules/             module specs
 - `private.working_days_of(employee, from, to, clip)` is the one working-day routine (`working_days` calls it
   with clip on); payroll's month basis uses clip off.
 
+## Reports and hardening (module 07) — reuse, don't reinvent
+
+- **RLS that scales:** on tables that grow with time, write policies as `employee_id in (select private.x())` using
+  the set helpers in `20261129090000_rls_performance.sql` (`time_visible_employee_ids`, `leave_visible_employee_ids`,
+  `my_employee_ids`, `my_admin_company_ids`, ...). A function called with a row value runs once per row: with a year
+  of data that turned 10 ms screens into minutes. Re-run `supabase/tests/perf/load.psql` after policy changes.
+- Reports are SECURITY DEFINER functions (`report_*`) that filter with the same sets as the screens; `features/reports`
+  shapes rows for the page and the CSV (exports audited).
+- Every exported server action must check the caller (`src/features/actions-guard.test.ts`); never export a helper
+  from a `"use server"` file. Rate limits: `src/lib/rate-limit.ts` (count failures, check with `limited`).
+- Uploads go through `uploadFile`, which checks the file's first bytes against its type. Log error codes, never
+  error objects. Security headers live in `next.config.ts`.
+
 ## Commands
 
 `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:db` · `pnpm test:e2e` · `pnpm db:reset` · `pnpm db:new <name>` · `pnpm db:types` · `pnpm attendance:simulate`

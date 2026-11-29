@@ -42,7 +42,7 @@ export async function notify(n: Notification): Promise<void> {
     );
     if (error) throw error;
   } catch (error) {
-    console.error("[notify] failed", error);
+    console.error("[notify] failed", (error as { code?: string })?.code ?? "unknown");
     return;
   }
 
@@ -64,7 +64,7 @@ export async function notify(n: Notification): Promise<void> {
       const failed = results.filter((r) => r.status === "rejected").length;
       if (failed) console.error(`[notify] ${failed} of ${results.length} emails failed`);
     } catch (error) {
-      console.error("[notify] email failed", error);
+      console.error("[notify] email failed", error instanceof Error ? error.name : "unknown");
     }
   });
 }

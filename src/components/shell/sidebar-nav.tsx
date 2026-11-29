@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BarChart3,
   Bell,
   Building2,
   CalendarDays,
@@ -57,6 +58,7 @@ const icons: Record<NavIcon, LucideIcon> = {
   wallet: Wallet,
   receipt: Receipt,
   landmark: Landmark,
+  chart: BarChart3,
 };
 
 export interface NavSection {

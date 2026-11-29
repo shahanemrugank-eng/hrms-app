@@ -28,10 +28,22 @@ leave balances, payroll register. Each respects the same access rules as its scr
 3. Switch only after both months match. Do not make April the first live payroll.
 
 ## Done when
-- [ ] No open critical or high findings.
-- [ ] Restore has been tried successfully.
-- [ ] Someone other than you has reviewed security.
-- [ ] A short user guide exists for each role.
+- [ ] No open critical or high findings. (Own review and `pnpm audit` clean; the attacker-style review in a separate
+      session has not run yet: `docs/operations/security.md`.)
+- [ ] Restore has been tried successfully. (Rehearsed locally and documented; a real staging/production restore is
+      the owner's step: `docs/operations/backup-restore.md`.)
+- [ ] Someone other than you has reviewed security. (Not yet.)
+- [x] A short user guide exists for each role. (`docs/guides/member.md`, `manager.md`, `admin.md`)
+
+## Built (29 Nov 2026)
+- Dashboards on Home for members, managers and admins; Reports with CSV export (audited) for time by project and
+  person, estimate against actual, attendance and absences, leave balances, and the payroll register. Each report is
+  a database function applying the same rule as its screens (`07_reports` tests that).
+- Hardening: see `docs/operations/security.md` (rate limits, headers, upload content checks, log hygiene, server
+  action guard test, dependency audit) and `docs/operations/performance.md` (load test with 500 employees and a year
+  of data; policies rewritten to scale).
+- Privacy: personal-data export, notice draft, retention proposal, breach checklist (`docs/operations/privacy.md`,
+  lawyer review needed). Production and pilot checklist: `docs/operations/production-and-pilot.md`.
 
 ## Prompts
 > Read CLAUDE.md and docs/modules/07-reports-hardening.md. Plan dashboards and reports only.

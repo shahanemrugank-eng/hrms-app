@@ -37,6 +37,19 @@ begin
 end;
 $$;
 
+-- Is a key over its limit right now? (Reads only: callers count failures, not every attempt.)
+create or replace function public.rate_limit_exceeded(p_key text, p_max int, p_window_seconds int)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select private.is_trusted() and exists (
+    select 1 from private.rate_limits r
+    where r.key = p_key and r.window_start >= now() - make_interval(secs => p_window_seconds) and r.count >= p_max);
+$$;
+
 -- Clear a key (e.g. after a successful sign-in).
 create or replace function public.reset_rate_limit(p_key text)
 returns void
@@ -285,7 +298,8 @@ grant execute on function
   private.run_released(uuid), private.has_released_item(uuid), private.item_visible(uuid)
   to authenticated;
 
-revoke execute on function public.consume_rate_limit(text, int, int), public.reset_rate_limit(text) from public, anon, authenticated;
+revoke execute on function public.consume_rate_limit(text, int, int), public.reset_rate_limit(text),
+  public.rate_limit_exceeded(text, int, int) from public, anon, authenticated;
 revoke execute on function
   public.report_time(uuid, date, date), public.report_estimates(uuid, uuid), public.report_attendance(uuid, date, date),
   public.report_leave_balances(uuid, int), public.dashboard_admin(uuid), public.export_employee_data(uuid)

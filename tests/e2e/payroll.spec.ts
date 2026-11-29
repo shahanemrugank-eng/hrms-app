@@ -56,25 +56,21 @@ test("salary to payslip: blockers, compute, approval waits for verified rules, p
       .insert({ company_id: co.id, employee_id: ids.get(code)!, effective_from: "2025-01-01", pt_category: "exempt" })
       .select("id")
       .single();
-    await db
-      .from("structure_lines")
-      .insert(
-        comps!.map((c) => ({
-          structure_id: st!.id,
-          company_id: co.id,
-          component_id: c.id,
-          monthly_amount: c.code === "BASIC" ? 40000 : 20000,
-        })),
-      );
-    await db
-      .from("employee_private")
-      .upsert({
-        employee_id: ids.get(code)!,
+    await db.from("structure_lines").insert(
+      comps!.map((c) => ({
+        structure_id: st!.id,
         company_id: co.id,
-        bank_account: encrypt("111122223333"),
-        bank_account_last4: "3333",
-        ifsc: "HDFC0000001",
-      });
+        component_id: c.id,
+        monthly_amount: c.code === "BASIC" ? 40000 : 20000,
+      })),
+    );
+    await db.from("employee_private").upsert({
+      employee_id: ids.get(code)!,
+      company_id: co.id,
+      bank_account: encrypt("111122223333"),
+      bank_account_last4: "3333",
+      ifsc: "HDFC0000001",
+    });
   }
 
   // 1. The admin sets the member's salary.
@@ -96,15 +92,13 @@ test("salary to payslip: blockers, compute, approval waits for verified rules, p
   await expect(page.getByRole("heading", { name: `Payroll for ${month.name}` })).toBeVisible();
   await expect(page.getByTestId("blockers")).toContainText("Bank account or IFSC missing");
   await expect(page.getByRole("button", { name: "Compute" })).toBeDisabled();
-  await db
-    .from("employee_private")
-    .upsert({
-      employee_id: ids.get("M1")!,
-      company_id: co.id,
-      bank_account: encrypt("999988887777"),
-      bank_account_last4: "7777",
-      ifsc: "SBIN0000001",
-    });
+  await db.from("employee_private").upsert({
+    employee_id: ids.get("M1")!,
+    company_id: co.id,
+    bank_account: encrypt("999988887777"),
+    bank_account_last4: "7777",
+    ifsc: "SBIN0000001",
+  });
   await page.reload();
 
   // 3. Compute: the member's payslip is spec case 1 (gross 30,000, PF 1,800, ESI 113, net 28,087).

@@ -12,7 +12,8 @@ import { firstIssue } from "../auth/schemas";
  * Weekly offs from the form: for each weekday, "work", "all" or a list of Saturdays/Sundays… of the
  * month ("1,3"). Stored as {"0": "all", "6": [2, 4]}.
  */
-export async function parseWeeklyOffs(form: FormData): Promise<Record<string, "all" | number[]>> {
+/** Not exported: an exported function in a "use server" file becomes a public endpoint. */
+async function parseWeeklyOffs(form: FormData): Promise<Record<string, "all" | number[]>> {
   const offs: Record<string, "all" | number[]> = {};
   for (let d = 0; d < 7; d++) {
     const mode = String(form.get(`day_${d}`) ?? "work");

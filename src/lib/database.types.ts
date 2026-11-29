@@ -2974,6 +2974,7 @@ export type Database = {
         Args: { p_company: string; p_device: string; p_file_hash: string; p_rows: Json };
         Returns: Json;
       };
+      rate_limit_exceeded: { Args: { p_key: string; p_max: number; p_window_seconds: number }; Returns: boolean };
       reassign_reports: { Args: { p_from_employee: string; p_to_employee: string }; Returns: number };
       rebuild_attendance: { Args: { p_company: string; p_from: string; p_to: string }; Returns: number };
       record_audit_event: {

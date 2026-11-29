@@ -31,7 +31,10 @@ export async function updateSession(request: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser());
   } catch (error) {
-    console.error("[middleware] auth check failed", error);
+    console.error(
+      "[middleware] auth check failed",
+      (error as { code?: string; name?: string })?.code ?? (error as Error)?.name,
+    );
   }
 
   const { pathname, search } = request.nextUrl;

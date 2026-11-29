@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { errorHint, fail, friendlyError, ok, type ActionResult } from "@/lib/action";
+import { errorHint, fail, ForbiddenError, friendlyError, ok, type ActionResult } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { requireCapability } from "@/lib/auth/require";
+import { getSession } from "@/lib/auth/session";
 import { decryptPii } from "@/lib/crypto/pii";
 import { toCsv } from "@/lib/csv";
 import type { Json } from "@/lib/database.types";
@@ -28,6 +29,14 @@ const amount = z
   .regex(/^\d{1,12}(\.\d{1,2})?$/, "Enter an amount like 15000 or 15000.50");
 
 const runPath = (id: string) => `/payroll/runs/${id}`;
+
+/** Signed in and through two-step sign-in; the database checks the role for the rule in question. */
+async function signedInAal2() {
+  const session = await getSession();
+  if (!session) throw new ForbiddenError("Please sign in again.");
+  if (!session.aal2) throw new ForbiddenError("Two-step sign-in is required.");
+  return { session, supabase: await (await import("@/lib/supabase/server")).createClient() };
+}
 
 // Runs ------------------------------------------------------------------------------------------
 
@@ -335,9 +344,7 @@ export async function saveRule(_prev: ActionResult | null, form: FormData): Prom
     return fail("Professional tax needs a state; other rules must not have one.");
   try {
     const companyId = v.data.companyId || null;
-    const { supabase } = companyId
-      ? await requireCapability(companyId, "payroll.manage")
-      : { supabase: await (await import("@/lib/supabase/server")).createClient() };
+    const { supabase } = companyId ? await requireCapability(companyId, "payroll.manage") : await signedInAal2();
     const { error } = await supabase.rpc("save_statutory_rule", {
       p_company: companyId as string,
       p_type: v.data.type,
@@ -365,7 +372,8 @@ export async function verifyRule(_prev: ActionResult | null, form: FormData): Pr
     .safeParse(formObject(form));
   if (!v.success) return fail(firstIssue(v.error));
   try {
-    const supabase = await (await import("@/lib/supabase/server")).createClient();
+    // Platform rules: a platform admin; company rules: that company's admin. The database decides which applies.
+    const { supabase } = await signedInAal2();
     const { error } = await supabase.rpc("verify_statutory_rule", {
       p_rule: v.data.ruleId,
       p_verified_by: v.data.verifiedBy,

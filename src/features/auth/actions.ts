@@ -7,6 +7,7 @@ import { z } from "zod";
 import { fail, friendlyError, ok, type ActionResult } from "@/lib/action";
 import { ACTIVE_COMPANY_COOKIE } from "@/lib/auth/constants";
 import { serverEnv } from "@/lib/env/server";
+import { allow, clientIp, limited, LIMITS, RATE_LIMITED, resetLimit } from "@/lib/rate-limit";
 import { safeNext } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,9 +19,19 @@ export async function signIn(_prev: ActionResult | null, form: FormData): Promis
   const parsed = signInSchema.safeParse({ email: form.get("email"), password: form.get("password") });
   if (!parsed.success) return fail(firstIssue(parsed.error));
 
+  // Slow down password guessing: failed attempts per account and per address.
+  const emailKey = `signin:email:${parsed.data.email.toLowerCase()}`;
+  const ipKey = `signin:ip:${await clientIp()}`;
+  if ((await limited(emailKey, LIMITS.signInEmail)) || (await limited(ipKey, LIMITS.signInIp)))
+    return fail(RATE_LIMITED);
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return fail("Email or password is incorrect.");
+  if (error) {
+    await Promise.all([allow(emailKey, LIMITS.signInEmail), allow(ipKey, LIMITS.signInIp)]);
+    return fail("Email or password is incorrect.");
+  }
+  await resetLimit(emailKey);
 
   // The app layout sends admins on to two-step sign-in.
   redirect(safeNext(form.get("next")?.toString()));
@@ -37,10 +48,12 @@ export async function requestPasswordReset(_prev: ActionResult | null, form: For
   const parsed = emailSchema.safeParse(form.get("email"));
   if (!parsed.success) return fail(firstIssue(parsed.error));
 
+  if (!(await allow(`reset:email:${parsed.data.toLowerCase()}`, LIMITS.passwordResetEmail))) return fail(RATE_LIMITED);
+
   const supabase = await createClient();
   const redirectTo = new URL("/auth/callback?next=/reset-password", serverEnv.NEXT_PUBLIC_APP_URL).toString();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo });
-  if (error) console.error("[reset password]", error.message);
+  if (error) console.error("[reset password] failed", error.code ?? error.name);
 
   // Same answer whether or not the account exists.
   return ok(undefined, "If an account exists for that email, we have sent a link to reset the password.");

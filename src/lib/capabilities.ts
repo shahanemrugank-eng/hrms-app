@@ -31,6 +31,8 @@ export const CAPABILITIES = {
   // Payroll (06): salaries are for admins only; everyone sees their own payslips once paid.
   "payroll.manage": ["admin"],
   "payslips.view": ["admin", "manager", "member"],
+  // Reports (07): everyone may open them; each report shows only what its screens would.
+  "reports.view": ["admin", "manager", "member"],
   "company.settings": ["admin"],
   "people.manage": ["admin"],
   "audit.read": ["admin"],
@@ -52,6 +54,7 @@ export const SUPPORT_VIEWABLE: readonly Capability[] = [
   "time.team",
   "attendance.team",
   "attendance.manage",
+  "reports.view",
 ];
 
 export function can(role: Role | null | undefined, capability: Capability): boolean {

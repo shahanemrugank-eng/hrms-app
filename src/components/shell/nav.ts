@@ -23,7 +23,8 @@ export type NavIcon =
   | "settings"
   | "wallet"
   | "receipt"
-  | "landmark";
+  | "landmark"
+  | "chart";
 
 export interface NavItem {
   href: string;
@@ -52,6 +53,7 @@ export const companyNav: NavItem[] = [
   { href: "/payslips", label: "My payslips", icon: "receipt", capability: "payslips.view" },
   { href: "/work", label: "Work", icon: "kanban", capability: "work.view" },
   { href: "/people", label: "People", icon: "contact", capability: "people.read" },
+  { href: "/reports", label: "Reports", icon: "chart", capability: "reports.view" },
   { href: "/announcements", label: "Announcements", icon: "megaphone", capability: "announcements.read" },
   { href: "/holidays", label: "Holidays", icon: "calendar", capability: "calendar.read" },
 ];
