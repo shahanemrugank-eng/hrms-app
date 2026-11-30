@@ -97,6 +97,8 @@ test("five wrong passwords lock sign-in for that account", async ({ page }) => {
       page.getByRole("button", { name: /sign in/i }).click(),
     ]);
     await expect(page.getByText("Email or password is incorrect.")).toBeVisible();
+    // React clears the form after the action; typing before that is lost and the next click submits nothing.
+    await expect(page.getByLabel("Email")).toHaveValue("");
   }
   // Even the right password is refused now.
   await page.getByLabel("Email").fill(email);
