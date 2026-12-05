@@ -1,0 +1,27 @@
+# HRMS for managers
+
+Everything in the [member guide](member.md), plus:
+
+**Home → Your team** shows approvals waiting for you, who is off today, people with missing timesheets in the last
+week, and overdue tasks.
+
+## Approvals
+
+- **Approvals** lists leave requests, timesheets and time corrections from your direct reports.
+- Approve, or return or decline with a reason (required). You cannot approve your own requests.
+
+## Time and attendance
+
+- **Time → Team** shows each report's week and their missing days.
+- **Attendance → Daily** (if your company uses devices) shows who was in, with time at work next to timesheet time.
+- Only an admin can record an absence; tell them if someone did not come in.
+
+## Work
+
+- Create projects, add members, and plan tasks with estimates and due dates. **Work → Workload** shows open and
+  overdue tasks per person.
+
+## Reports
+
+- **Reports** gives time by project and person, estimate against actual (projects you own), attendance and absences,
+  and leave balances, for you and your direct reports. Download any report as CSV.

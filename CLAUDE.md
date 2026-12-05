@@ -87,8 +87,81 @@ docs/modules/             module specs
 - Forms: use `useFormAction` from `components/shared/form.tsx` when the user's input must survive an error.
 - Do NOT add a route-level `loading.tsx` under `(app)`: it made refreshed pages after server actions hang.
 
+## Leave (module 03) — reuse, don't reinvent
+
+- Balance = sum of `leave_ledger` (append-only). Never store or edit a balance; write an `adjustment`.
+- All leave changes go through SQL functions: `apply_leave`, `decide_leave`, `cancel_leave`, `adjust_leave_balance`,
+  `run_leave_accrual`, `run_leave_year_end`. Users have no insert/update grants on requests or the ledger.
+- `leave_days(...)` counts days (preview); `leave_balances(...)` gives balance/pending/available; `team_leave(...)` shows
+  who is off without type or reason.
+- Payroll (module 06) freezes a month by inserting into `payroll_month_locks`; leave functions refuse changes there.
+  (Two comments in the 03 leave migration say "module 05"; it has reached staging, so it is not edited.)
+- Approvals inbox: `components/shared/approvals-inbox.tsx` is generic — map new request kinds to `ApprovalItem`.
+- Supabase's API refuses `DELETE`/`UPDATE` without `WHERE` (pg-safeupdate): use `where true` in SQL functions.
+- Year-sensitive e2e tests: set the test company's leave year to start this month so dates stay in one leave year.
+
+## Work (module 04) — reuse, don't reinvent
+
+- `can_manage_project(project)` (admin or owner) and `can_see_project(project)` (plus members and support).
+  Module 05 time entries should attach to tasks/projects using these, and refuse closed projects.
+- Task field rules live in `private.tasks_guard` (owner/admin vs assignee); status rules (blocked reason,
+  `completed_at`) too. Don't duplicate them in TypeScript.
+- RLS gotcha: a policy that looks a row up through a function cannot see a row inserted by the same statement,
+  so `INSERT ... RETURNING` fails. Judge such rows by their own columns (see `projects_select`), and test
+  insert-and-return in pgTAP.
+- PL/pgSQL: a trigger shared by several tables must read fields via `to_jsonb(new) ->> 'col'`, not `NEW.col`.
+
+## Time (module 05) — reuse, don't reinvent
+
+- `expected_minutes(employee, from, to)` is THE expected-hours calculation (work week hours on `working_days`, less
+  approved leave). Payroll and reports call it; never recompute it in TypeScript.
+- Entry rules (own time only, week locks, 7-day rule, closed projects, 24 h/day, payroll lock) live in
+  `private.time_entries_guard`. `save_time_cells` is SECURITY INVOKER on purpose: RLS and the guard apply as for
+  a direct write, and one call saves all cells or none.
+- Absences are confirmed and revoked only through `confirm_absence` / `revoke_absence`; payroll reads
+  `absences where revoked_at is null`.
+- SQL gotcha: `least()`/`greatest()` ignore nulls (`least(null, 1)` is 1): `coalesce` first.
+- UI: when an action's revalidation removes the form that ran it, toast in the action wrapper, not in an effect.
+
+## Attendance (module 05b) — reuse, don't reinvent
+
+- One pipeline: every punch (file, device, manual) goes through `private.process_punches`; never insert
+  punches elsewhere. `attendance_days` is derived: call `private.rebuild_attendance(employee, from, to)`,
+  never write days directly. Payroll's blocker is `attendance_days where is_exception and reviewed_at is null`.
+- The module is hidden unless `attendance_settings.attendance_mode = 'punches'` (nav items with `feature`,
+  pages via `requireAttendancePage`). Wall-clock punch times are converted in SQL (`private.punch_instant`)
+  with the device's or company's time zone; the TypeScript parser (`features/attendance/parse.ts`) never converts.
+- Device API: `/api/attendance/v1/*` is public (see `PUBLIC_PATHS` and the middleware matcher) and calls
+  `ingest_device_punches` with the service role; the device's company is the only company it can write to.
+- A Postgres FOR loop cannot run over a data-modifying WITH: collect the results into a variable first.
+
+## Payroll (module 06) — reuse, don't reinvent
+
+- The calculation is pure: `src/features/payroll/calc.ts` (`calculate`) and `build.ts` (inputs → CalcInput). The
+  agreed worked cases are `cases.ts`; change a number there only together with the accountant's review doc.
+- The database gathers inputs (`payroll_inputs` / `payroll_compute_inputs`, deterministic, hashed), checks
+  `payroll_blockers`, stores results (`save_payroll_compute`) and owns the states. Approval re-checks the hash,
+  unverified rules, negative nets and second approver, then writes `payroll_month_locks`.
+- Only admins read salaries (structures, items, lines, adjustments); employees read their own items and lines once
+  the run is paid (`private.run_released`). Exports and bank files are admin-only, audited and neutralised.
+- `private.working_days_of(employee, from, to, clip)` is the one working-day routine (`working_days` calls it
+  with clip on); payroll's month basis uses clip off.
+
+## Reports and hardening (module 07) — reuse, don't reinvent
+
+- **RLS that scales:** on tables that grow with time, write policies as `employee_id in (select private.x())` using
+  the set helpers in `20261129090000_rls_performance.sql` (`time_visible_employee_ids`, `leave_visible_employee_ids`,
+  `my_employee_ids`, `my_admin_company_ids`, ...). A function called with a row value runs once per row: with a year
+  of data that turned 10 ms screens into minutes. Re-run `supabase/tests/perf/load.psql` after policy changes.
+- Reports are SECURITY DEFINER functions (`report_*`) that filter with the same sets as the screens; `features/reports`
+  shapes rows for the page and the CSV (exports audited).
+- Every exported server action must check the caller (`src/features/actions-guard.test.ts`); never export a helper
+  from a `"use server"` file. Rate limits: `src/lib/rate-limit.ts` (count failures, check with `limited`).
+- Uploads go through `uploadFile`, which checks the file's first bytes against its type. Log error codes, never
+  error objects. Security headers live in `next.config.ts`.
+
 ## Commands
 
-`pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:db` · `pnpm test:e2e` · `pnpm db:reset` · `pnpm db:new <name>` · `pnpm db:types`
+`pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:db` · `pnpm test:e2e` · `pnpm db:reset` · `pnpm db:new <name>` · `pnpm db:types` · `pnpm attendance:simulate`
 
 Before pushing: `pnpm lint && pnpm typecheck && pnpm test && pnpm test:db`.

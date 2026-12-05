@@ -16,7 +16,7 @@ create schema if not exists tests;
 grant usage on schema tests to authenticated, anon;
 
 create table tests.ids (key text primary key, id uuid not null);
-grant select on tests.ids to authenticated, anon;
+grant select, insert on tests.ids to authenticated, anon;
 
 create or replace function tests.id(p_key text) returns uuid
 language sql stable security definer set search_path = '' as $$
@@ -246,7 +246,151 @@ begin
 end;
 $$;
 
+-- Module 03: leave. Company A types: CL (yearly 12), EL (monthly 18, carry 30), SL (yearly 8, may go negative),
+-- LWP (unpaid), SW (counts non-working days). Company B: CL plus one request, its days, a ledger row and a
+-- payroll lock, so isolation tests cover every leave table. Nothing is credited for A: tests run the accrual.
+create or replace function tests.seed_03() returns void
+language plpgsql security definer set search_path = '' as $$
+declare a uuid := tests.id('a'); b uuid := tests.id('b'); t uuid; r uuid;
+begin
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual, carry_forward_max, allow_half_day, allow_negative, count_non_working_days)
+  values (a, 'Casual leave', 'CL', true, 12, 'yearly', 0, true, false, false) returning id into t;
+  insert into tests.ids values ('lt_a_cl', t);
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual, carry_forward_max, allow_half_day, allow_negative, count_non_working_days)
+  values (a, 'Earned leave', 'EL', true, 18, 'monthly', 30, true, false, false) returning id into t;
+  insert into tests.ids values ('lt_a_el', t);
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual, carry_forward_max, allow_half_day, allow_negative, count_non_working_days)
+  values (a, 'Sick leave', 'SL', true, 8, 'yearly', 0, false, true, false) returning id into t;
+  insert into tests.ids values ('lt_a_sl', t);
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual, carry_forward_max, allow_half_day, allow_negative, count_non_working_days)
+  values (a, 'Leave without pay', 'LWP', false, 0, 'yearly', 0, true, false, false) returning id into t;
+  insert into tests.ids values ('lt_a_lwp', t);
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual, carry_forward_max, allow_half_day, allow_negative, count_non_working_days)
+  values (a, 'Sandwich leave', 'SW', true, 12, 'yearly', 0, true, false, true) returning id into t;
+  insert into tests.ids values ('lt_a_sw', t);
+
+  insert into public.leave_types (company_id, name, code, paid, annual_quota, accrual)
+  values (b, 'Casual leave', 'CL', true, 12, 'yearly') returning id into t;
+  insert into tests.ids values ('lt_b_cl', t);
+  insert into public.leave_ledger (company_id, employee_id, leave_type_id, leave_year, delta, kind, period)
+  values (b, tests.id('e_b_member'), t, 2026, 12, 'accrual', '2026-01-01');
+  insert into public.leave_requests (company_id, employee_id, leave_type_id, from_date, to_date, days, reason, status, approver_id)
+  values (b, tests.id('e_b_member'), t, '2026-02-02', '2026-02-03', 2, 'Family function', 'submitted', tests.id('m_b_admin'))
+  returning id into r;
+  insert into tests.ids values ('req_b', r);
+  insert into public.leave_request_days (request_id, company_id, employee_id, date, fraction, leave_year, live) values
+    (r, b, tests.id('e_b_member'), '2026-02-02', 1, 2026, true),
+    (r, b, tests.id('e_b_member'), '2026-02-03', 1, 2026, true);
+  insert into public.payroll_month_locks (company_id, month) values (b, '2025-12-01');
+end;
+$$;
+
+-- Module 04: work. Company A: project P-A owned by a_manager, members a_manager and a_member, one task
+-- assigned to a_member with a comment and an attachment. Company B: the same shape, so isolation covers it.
+create or replace function tests.seed_04() returns void
+language plpgsql security definer set search_path = '' as $$
+declare a uuid := tests.id('a'); b uuid := tests.id('b'); p uuid; t uuid;
+begin
+  insert into public.projects (company_id, name, code, owner_id, status)
+  values (a, 'Website', 'WEB', tests.id('e_a_manager'), 'active') returning id into p;
+  insert into tests.ids values ('p_a', p);
+  -- (the owner becomes a member automatically)
+  insert into public.project_members (project_id, company_id, employee_id) values (p, a, tests.id('e_a_member'));
+  insert into public.tasks (company_id, project_id, title, assignee_id, created_by, priority, due_date, estimate_minutes)
+  values (a, p, 'Build the home page', tests.id('e_a_member'), tests.id('e_a_manager'), 'high', '2026-12-15', 240)
+  returning id into t;
+  insert into tests.ids values ('t_a', t);
+  insert into public.task_comments (company_id, task_id, author_id, body) values (a, t, tests.id('e_a_manager'), 'Please start');
+  insert into public.task_attachments (company_id, task_id, storage_path, name, size, content_type, uploaded_by)
+  values (a, t, a || '/' || t || '/brief.pdf', 'brief.pdf', 1000, 'application/pdf', tests.id('e_a_manager'));
+
+  insert into public.projects (company_id, name, code, owner_id, status)
+  values (b, 'Warehouse', 'WH', tests.id('e_b_admin'), 'active') returning id into p;
+  insert into tests.ids values ('p_b', p);
+  insert into public.project_members (project_id, company_id, employee_id) values (p, b, tests.id('e_b_member'));
+  insert into public.tasks (company_id, project_id, title, assignee_id, created_by)
+  values (b, p, 'Count stock', tests.id('e_b_member'), tests.id('e_b_admin')) returning id into t;
+  insert into tests.ids values ('t_b', t);
+  insert into public.task_comments (company_id, task_id, author_id, body) values (b, t, tests.id('e_b_admin'), 'Today please');
+  insert into public.task_attachments (company_id, task_id, storage_path, name, size, content_type, uploaded_by)
+  values (b, t, b || '/' || t || '/list.pdf', 'list.pdf', 1000, 'application/pdf', tests.id('e_b_admin'));
+end;
+$$;
+
+-- Module 05: time. Categories are created per company automatically. Company B gets a submitted timesheet with
+-- an entry, a running timer, a correction request and an absence, so isolation covers every time table.
+create or replace function tests.seed_05() returns void
+language plpgsql security definer set search_path = '' as $$
+declare b uuid := tests.id('b'); ts uuid; cat uuid;
+begin
+  select id into cat from public.time_categories where company_id = b order by name limit 1;
+  insert into public.timesheets (company_id, employee_id, week_start, status, approver_id, submitted_at)
+  values (b, tests.id('e_b_member'), '2026-11-02', 'submitted', tests.id('m_b_admin'), now()) returning id into ts;
+  insert into tests.ids values ('ts_b', ts);
+  insert into public.time_entries (company_id, timesheet_id, employee_id, work_date, category_id, minutes)
+  values (b, ts, tests.id('e_b_member'), '2026-11-02', cat, 60);
+  insert into public.timers (employee_id, company_id, category_id, started_at)
+  values (tests.id('e_b_member'), b, cat, now() - interval '1 hour');
+  insert into public.correction_requests (company_id, employee_id, week_start, reason, approver_id)
+  values (b, tests.id('e_b_member'), '2026-10-26', 'Forgot to log Monday', tests.id('m_b_admin'));
+  insert into public.absences (company_id, employee_id, date, fraction, reason, confirmed_by)
+  values (b, tests.id('e_b_member'), '2026-10-20', 1, 'No show', tests.id('m_b_admin'));
+end;
+$$;
+
+-- Module 05b: attendance. Settings exist per company automatically. Company B gets a device (serial B-DEV-1,
+-- secret "b-secret"), a pin mapping, a template, an import with a punch, a day and a punch request.
+create or replace function tests.seed_05b() returns void
+language plpgsql security definer set search_path = '' as $$
+declare b uuid := tests.id('b'); dev uuid; tpl uuid; imp uuid;
+begin
+  insert into public.attendance_devices (company_id, name, serial_number) values (b, 'B front door', 'B-DEV-1')
+  returning id into dev;
+  insert into tests.ids values ('dev_b', dev);
+  insert into private.attendance_device_secrets (device_id, secret_hash) values (dev, encode(sha256('b-secret'::bytea), 'hex'));
+  insert into public.device_user_map (company_id, device_pin, employee_id) values (b, '2001', tests.id('e_b_member'));
+  insert into public.import_templates (company_id, name, file_type, column_mapping, date_format)
+  values (b, 'B export', 'csv', '{"layout": "punch", "pin": "Code", "datetime": "Time"}', 'DD/MM/YYYY') returning id into tpl;
+  insert into public.punch_imports (company_id, template_id, file_name, file_hash, uploaded_by, rows_total, rows_added, status)
+  values (b, tpl, 'b.csv', repeat('b', 64), tests.id('m_b_admin'), 1, 1, 'completed') returning id into imp;
+  insert into public.attendance_punches (company_id, device_pin, employee_id, punched_at, direction, source, import_id)
+  values (b, '2001', tests.id('e_b_member'), '2026-11-02 09:00+05:30', 'in', 'import', imp);
+  insert into public.attendance_days (company_id, employee_id, date, first_in, punch_count, status, is_exception)
+  values (b, tests.id('e_b_member'), '2026-11-02', '2026-11-02 09:00+05:30', 1, 'missing_punch', true);
+  insert into public.punch_requests (company_id, employee_id, punched_at, direction, reason)
+  values (b, tests.id('e_b_member'), '2026-11-02 18:00+05:30', 'out', 'Forgot to punch out');
+end;
+$$;
+
+-- Module 06: payroll. Settings and components exist per company automatically. Company B gets a structure with a
+-- line, a company rule override, a computed run with an item and a line, an adjustment and an ESI coverage row.
+create or replace function tests.seed_06() returns void
+language plpgsql security definer set search_path = '' as $$
+declare b uuid := tests.id('b'); st uuid; run uuid; item uuid; basic uuid;
+begin
+  select id into basic from public.salary_components where company_id = b and code = 'BASIC';
+  insert into public.salary_structures (company_id, employee_id, effective_from) values (b, tests.id('e_b_member'), '2025-01-01')
+  returning id into st;
+  insert into public.structure_lines (structure_id, company_id, component_id, monthly_amount) values (st, b, basic, 20000);
+  insert into public.statutory_rules (company_id, type, state, effective_from, values)
+  values (b, 'pt', 'KA', '2000-01-01', '{"standard": [{"up_to": 24999, "amount": 0}, {"up_to": null, "amount": 200}]}');
+  insert into public.payroll_runs (company_id, month, status) values (b, '2026-09-01', 'computed') returning id into run;
+  insert into tests.ids values ('run_b', run);
+  insert into public.payroll_items (run_id, company_id, employee_id, gross, wages, deductions, employer_cost, net, snapshot)
+  values (run, b, tests.id('e_b_member'), 20000, 20000, 2400, 22400, 17600, '{}') returning id into item;
+  insert into public.payroll_lines (item_id, company_id, code, label, side, amount) values (item, b, 'BASIC', 'Basic', 'earning', 20000);
+  insert into public.payroll_adjustments (company_id, employee_id, month, label, side, amount, reason)
+  values (b, tests.id('e_b_member'), '2026-12-01', 'Bonus', 'earning', 1000, 'Festival bonus');
+  insert into public.esi_coverage (company_id, employee_id, period_start, covered, wages) values (b, tests.id('e_b_member'), '2026-04-01', true, 20000);
+end;
+$$;
+
 grant execute on all functions in schema tests to authenticated, anon;
 
 select tests.seed();
 select tests.seed_02();
+select tests.seed_03();
+select tests.seed_04();
+select tests.seed_05();
+select tests.seed_05b();
+select tests.seed_06();

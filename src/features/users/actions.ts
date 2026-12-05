@@ -7,6 +7,7 @@ import { errorHint, fail, friendlyError, ok, type ActionResult } from "@/lib/act
 import { requireCapability } from "@/lib/auth/require";
 import { ROLE_LABELS, ROLES, type Role } from "@/lib/capabilities";
 import { notify } from "@/lib/notify";
+import { allow, LIMITS, RATE_LIMITED } from "@/lib/rate-limit";
 
 import { emailSchema, firstIssue } from "../auth/schemas";
 import { createAndSendInvitation } from "../invitations/send";
@@ -21,6 +22,7 @@ export async function inviteUser(_prev: ActionResult | null, form: FormData): Pr
   const { companyId, email, role } = parsed.data;
   try {
     const { supabase, session, membership } = await requireCapability(companyId, "people.manage");
+    if (!(await allow(`invite:company:${companyId}`, LIMITS.inviteCompany))) return fail(RATE_LIMITED);
 
     const { data: existing } = await supabase
       .from("memberships")

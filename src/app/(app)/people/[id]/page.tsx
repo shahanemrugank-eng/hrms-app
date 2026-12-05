@@ -11,6 +11,7 @@ import { formatDate, formatDateTime, todayIn } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
+import { ExportPersonData } from "./export-data";
 import { DocumentList, DocumentUpload, JobForm, PhotoForm, PrivateForm } from "./profile-forms";
 
 export const metadata: Metadata = { title: "Profile" };
@@ -73,6 +74,7 @@ export default async function ProfilePage({
           />
         </div>
         <StatusBadge status={person.status} />
+        {isAdmin ? <ExportPersonData companyId={company.id} employeeId={id} /> : null}
       </div>
 
       {canSeePrivate ? (

@@ -11,7 +11,20 @@ export type NavIcon =
   | "megaphone"
   | "calendar"
   | "layers"
-  | "clock";
+  | "clock"
+  | "plane"
+  | "check"
+  | "list"
+  | "scale"
+  | "kanban"
+  | "timer"
+  | "tag"
+  | "fingerprint"
+  | "settings"
+  | "wallet"
+  | "receipt"
+  | "landmark"
+  | "chart";
 
 export interface NavItem {
   href: string;
@@ -19,12 +32,28 @@ export interface NavItem {
   icon: NavIcon;
   /** Shown only to users who can view this capability. */
   capability?: Capability;
+  /** Shown only when the company uses this optional module. */
+  feature?: "attendance";
 }
 
 /** Company menu. Each module adds its entries when it ships. */
 export const companyNav: NavItem[] = [
   { href: "/", label: "Home", icon: "home" },
+  { href: "/time", label: "Time", icon: "timer", capability: "time.log" },
+  {
+    href: "/attendance",
+    label: "Attendance",
+    icon: "fingerprint",
+    capability: "attendance.view",
+    feature: "attendance",
+  },
+  { href: "/leave", label: "Leave", icon: "plane", capability: "leave.apply" },
+  { href: "/approvals", label: "Approvals", icon: "check", capability: "approvals.view" },
+  { href: "/payroll", label: "Payroll", icon: "wallet", capability: "payroll.manage" },
+  { href: "/payslips", label: "My payslips", icon: "receipt", capability: "payslips.view" },
+  { href: "/work", label: "Work", icon: "kanban", capability: "work.view" },
   { href: "/people", label: "People", icon: "contact", capability: "people.read" },
+  { href: "/reports", label: "Reports", icon: "chart", capability: "reports.view" },
   { href: "/announcements", label: "Announcements", icon: "megaphone", capability: "announcements.read" },
   { href: "/holidays", label: "Holidays", icon: "calendar", capability: "calendar.read" },
 ];
@@ -34,12 +63,18 @@ export const settingsNav: NavItem[] = [
   { href: "/settings/users", label: "Users and roles", icon: "users", capability: "people.manage" },
   { href: "/settings/departments", label: "Departments", icon: "layers", capability: "people.manage" },
   { href: "/settings/work-weeks", label: "Work weeks", icon: "clock", capability: "calendar.manage" },
+  { href: "/settings/leave-types", label: "Leave types", icon: "list", capability: "leave.manage" },
+  { href: "/settings/time-categories", label: "Time categories", icon: "tag", capability: "time.categories" },
+  { href: "/settings/attendance", label: "Attendance settings", icon: "settings", capability: "attendance.manage" },
+  { href: "/settings/payroll", label: "Payroll settings", icon: "landmark", capability: "payroll.manage" },
+  { href: "/settings/leave-balances", label: "Leave balances", icon: "scale", capability: "leave.manage" },
   { href: "/settings/company", label: "Company settings", icon: "building", capability: "company.settings" },
   { href: "/settings/audit", label: "Audit log", icon: "scroll", capability: "audit.read" },
 ];
 
 export const platformNav: NavItem[] = [
   { href: "/platform", label: "Companies", icon: "building" },
+  { href: "/platform/statutory", label: "Statutory rules", icon: "landmark" },
   { href: "/platform/audit", label: "Platform audit", icon: "scroll" },
 ];
 

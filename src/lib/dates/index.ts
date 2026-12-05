@@ -130,3 +130,13 @@ export function formatDateTime(instant: Date, tz: string = DEFAULT_TIMEZONE): st
     timeZone: tz,
   }).format(instant);
 }
+
+/** Display the clock time of an instant in the company time zone, e.g. "09:05". */
+export function formatTime(instant: Date, tz: string = DEFAULT_TIMEZONE): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: tz,
+  }).format(instant);
+}

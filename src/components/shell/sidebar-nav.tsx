@@ -3,17 +3,30 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BarChart3,
   Bell,
   Building2,
   CalendarDays,
+  CheckSquare,
   Clock,
   Contact,
+  Fingerprint,
   Home,
+  KanbanSquare,
+  Landmark,
   Layers,
+  List,
   Megaphone,
+  Plane,
+  Receipt,
+  Scale,
   ScrollText,
+  Settings2,
   Shield,
+  Tag,
+  Timer,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -33,6 +46,19 @@ const icons: Record<NavIcon, LucideIcon> = {
   calendar: CalendarDays,
   layers: Layers,
   clock: Clock,
+  plane: Plane,
+  check: CheckSquare,
+  list: List,
+  scale: Scale,
+  kanban: KanbanSquare,
+  timer: Timer,
+  tag: Tag,
+  fingerprint: Fingerprint,
+  settings: Settings2,
+  wallet: Wallet,
+  receipt: Receipt,
+  landmark: Landmark,
+  chart: BarChart3,
 };
 
 export interface NavSection {

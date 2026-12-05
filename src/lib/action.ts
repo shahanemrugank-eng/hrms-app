@@ -43,6 +43,11 @@ export function friendlyError(error: unknown, fallback = "Something went wrong. 
   if ((e.code === "P0001" || e.code === "23514") && e.message && !e.message.includes("violates check constraint")) {
     return e.message;
   }
-  console.error("[action error]", error);
+  // Log what identifies the failure, never the error object: Postgres "details" can carry row values (names, PAN).
+  console.error(
+    "[action error]",
+    e.code ?? (error instanceof Error ? error.name : typeof error),
+    e.message?.slice(0, 200) ?? "",
+  );
   return fallback;
 }

@@ -17,6 +17,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { signOut } from "@/features/auth/actions";
 
 import { CompanySwitcher, type SwitcherCompany } from "./company-switcher";
+import { TimerControl, type TimerState } from "./timer-control";
 import { Brand, SidebarNav, type NavSection } from "./sidebar-nav";
 
 export interface TopBarProps {
@@ -26,9 +27,10 @@ export interface TopBarProps {
   title?: string;
   user: { name: string; email: string; isPlatformAdmin: boolean };
   unread: number;
+  timer?: { companyId: string; running: TimerState | null; options: { key: string; label: string }[] } | null;
 }
 
-export function TopBar({ sections, companies, activeCompanyId, title, user, unread }: TopBarProps) {
+export function TopBar({ sections, companies, activeCompanyId, title, user, unread, timer }: TopBarProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -53,6 +55,7 @@ export function TopBar({ sections, companies, activeCompanyId, title, user, unre
         )}
       </div>
 
+      {timer ? <TimerControl companyId={timer.companyId} timer={timer.running} options={timer.options} /> : null}
       <Button asChild variant="ghost" size="icon" className="relative">
         <Link href="/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
           <Bell />

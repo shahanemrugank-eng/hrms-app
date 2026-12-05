@@ -127,9 +127,18 @@ test("private details: encrypted, last four shown, hidden from managers; documen
     .setInputFiles({ name: "offer.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
   await page.getByRole("button", { name: "Upload" }).click();
   await expect(page.getByText("Document uploaded")).toBeVisible();
+  // The new tab may show the PDF or download it (headless Chromium has no PDF viewer), so check the link it
+  // was given rather than the tab: a short-lived signed URL that serves the file.
+  const signed = page
+    .context()
+    .waitForEvent("request", (r) => /\/storage\/v1\/object\/sign\/employee-documents\/.+token=/.test(r.url()));
   const popup = page.waitForEvent("popup");
   await page.getByRole("button", { name: "Open", exact: true }).click();
-  expect((await popup).url()).toMatch(/\/storage\/v1\/object\/sign\/employee-documents\/.+token=/);
+  const url = (await signed).url();
+  await (await popup).close();
+  const file = await page.request.get(url);
+  expect(file.status()).toBe(200);
+  expect((await file.body()).subarray(0, 5).toString()).toBe("%PDF-");
 
   // The employee sees their own private tab but cannot edit; a colleague sees no private tab at all.
   const ctx = await browser.newContext();
