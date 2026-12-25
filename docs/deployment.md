@@ -1,7 +1,8 @@
 # Staging deployment
 
-Staging = a Vercel project + a Supabase project. The spec asks for **Mumbai (ap-south-1)**; the current
-project "HRMS" is in **Singapore (ap-southeast-1)** (a region cannot be changed after creation). `main` deploys to staging automatically.
+Staging = a Vercel project + the Supabase project **"HRMS Mumbai"** (`qjrmemeosgdhbauwqqnl`, **Mumbai, ap-south-1**).
+It replaced the first project "HRMS" (`epbkgsjlgtlnedxozlze`, Singapore) on 25 Dec 2026: schema, users (with passwords
+and two-step sign-in) and all data were copied and checked table by table. `main` deploys to staging automatically.
 
 ## One-time setup (by hand)
 
