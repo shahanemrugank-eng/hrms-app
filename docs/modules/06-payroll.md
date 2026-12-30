@@ -70,6 +70,7 @@ Note case 1: ESI applies because it is tested on wages, not gross. Confirm this 
   refuses changes to that month's leave, absences and time entries. Add tests for it.
 - Corrections after lock go into the next month as adjustments.
 - Full and final settlement and the income tax engine are out of scope; handle them outside the app.
+  (Full and final settlement is planned in module 11, `11-exit.md`; the income tax engine stays out.)
 
 ## Screens
 Statutory and payroll settings, components, employee salary history, run wizard
