@@ -69,7 +69,7 @@ test("a joiner sees only the welcome checklist before joining; HR verifies what 
   await signIn(hr, co.adminEmail);
   await enrollMfa(hr);
   await hr.goto("/onboarding");
-  await hr.getByRole("link", { name: "Jaya Joiner" }).click();
+  await hr.getByRole("table").getByRole("link", { name: "Jaya Joiner" }).click();
   const row = hr.getByRole("row", { name: /PAN card/ });
   await row.getByRole("button", { name: "Verify" }).click();
   await expect(row.getByText("verified", { exact: false })).toBeVisible();
