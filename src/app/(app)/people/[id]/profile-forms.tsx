@@ -15,6 +15,7 @@ import {
   documentLink,
   savePrivateDetails,
   updateEmployee,
+  updateEmploymentTerms,
   uploadDocument,
   uploadPhoto,
 } from "@/features/people/actions";
@@ -27,8 +28,102 @@ export const DOCUMENT_TYPES: Record<string, string> = {
   contract: "Contract",
   education: "Education",
   payslip: "Payslip",
+  pan_card: "PAN card",
+  aadhaar_masked: "Aadhaar (masked)",
+  photo: "Photo",
+  bank_proof: "Bank proof",
+  previous_employment: "Previous employment",
+  pf_form_11: "PF Form 11",
+  pf_form_2: "PF Form 2",
+  gratuity_form_f: "Gratuity Form F",
+  esic_declaration: "ESIC declaration",
+  bgv_report: "Background verification",
+  appointment_letter: "Appointment letter",
+  confirmation_letter: "Confirmation letter",
   other: "Other",
 };
+
+export interface EmploymentTerms {
+  employment_type: string;
+  probation_end: string | null;
+  contract_end: string | null;
+  notice_days: number | null;
+  grade: string | null;
+  skill_category: string | null;
+}
+
+/** Terms printed on appointment letters and used by onboarding (probation confirmation) and exit. */
+export function TermsForm({
+  companyId,
+  employeeId,
+  terms,
+}: {
+  companyId: string;
+  employeeId: string;
+  terms: EmploymentTerms;
+}) {
+  const [state, onSubmit, pending] = useFormAction(updateEmploymentTerms);
+  useActionToast(state?.ok ? state : null);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Employment terms</CardTitle>
+        <CardDescription>
+          Printed on the appointment letter. A probation end date adds the confirmation step.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
+          <input type="hidden" name="companyId" value={companyId} />
+          <input type="hidden" name="employeeId" value={employeeId} />
+          <Field label="Employment type" htmlFor="employment_type">
+            <NativeSelect id="employment_type" name="employment_type" defaultValue={terms.employment_type}>
+              <option value="permanent">Permanent</option>
+              <option value="probation">On probation</option>
+              <option value="fixed_term">Fixed term</option>
+              <option value="intern">Intern</option>
+              <option value="consultant">Consultant</option>
+            </NativeSelect>
+          </Field>
+          <Field label="Skill category" htmlFor="skill_category" hint="As in the state's minimum wage notification">
+            <NativeSelect id="skill_category" name="skill_category" defaultValue={terms.skill_category ?? ""}>
+              <option value="">Not set</option>
+              <option value="unskilled">Unskilled</option>
+              <option value="semi_skilled">Semi-skilled</option>
+              <option value="skilled">Skilled</option>
+              <option value="highly_skilled">Highly skilled</option>
+            </NativeSelect>
+          </Field>
+          <Field label="Probation ends" htmlFor="probation_end">
+            <Input id="probation_end" name="probation_end" type="date" defaultValue={terms.probation_end ?? ""} />
+          </Field>
+          <Field label="Contract ends (fixed term)" htmlFor="contract_end">
+            <Input id="contract_end" name="contract_end" type="date" defaultValue={terms.contract_end ?? ""} />
+          </Field>
+          <Field label="Notice period (days)" htmlFor="notice_days">
+            <Input
+              id="notice_days"
+              name="notice_days"
+              type="number"
+              min={0}
+              max={365}
+              defaultValue={terms.notice_days ?? ""}
+            />
+          </Field>
+          <Field label="Grade" htmlFor="grade">
+            <Input id="grade" name="grade" defaultValue={terms.grade ?? ""} maxLength={40} />
+          </Field>
+          <div className="sm:col-span-2">
+            <FormError state={state} />
+            <SubmitButton pending={pending} pendingLabel="Saving…">
+              Save terms
+            </SubmitButton>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
 
 export function JobForm({
   companyId,
@@ -241,11 +336,14 @@ export function DocumentUpload({ companyId, employeeId }: { companyId: string; e
           </Field>
           <Field label="Type" htmlFor="doc-type">
             <NativeSelect id="doc-type" name="type" defaultValue="other">
-              {Object.entries(DOCUMENT_TYPES).map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
+              {/* Letters are issued from onboarding, not uploaded here. */}
+              {Object.entries(DOCUMENT_TYPES)
+                .filter(([v]) => !v.endsWith("_letter") || v === "offer_letter")
+                .map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
             </NativeSelect>
           </Field>
           <Field label="File" htmlFor="doc-file">

@@ -20,7 +20,7 @@ export type DirectoryEntry = {
   exitDate: string | null;
   photoPath: string | null;
   photoUrl: string | null;
-  status: "invited" | "active" | "inactive" | "exited";
+  status: "invited" | "active" | "inactive" | "pre_joining" | "exited";
 };
 
 /** The company directory (row-level security + company_directory decide visibility), with photo links. */

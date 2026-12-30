@@ -1,7 +1,7 @@
 import "server-only";
 
 import { ForbiddenError } from "@/lib/action";
-import { can, type Capability } from "@/lib/capabilities";
+import { can, PRE_JOINING_ALLOWED, type Capability } from "@/lib/capabilities";
 import { createClient } from "@/lib/supabase/server";
 
 import { getSession, type Session } from "./session";
@@ -19,6 +19,9 @@ export async function requireCapability(companyId: string, capability: Capabilit
   const membership = session.companies.find((c) => c.companyId === companyId);
   if (!membership) throw new ForbiddenError();
   if (membership.status !== "active") throw new ForbiddenError("This company is suspended.");
+  if (membership.preJoining && !PRE_JOINING_ALLOWED.includes(capability)) {
+    throw new ForbiddenError("This opens on your joining date.");
+  }
   if (!can(membership.role, capability)) throw new ForbiddenError();
 
   return { session, membership, supabase: await createClient() };

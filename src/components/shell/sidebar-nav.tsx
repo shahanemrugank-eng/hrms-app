@@ -8,6 +8,7 @@ import {
   Building2,
   CalendarDays,
   CheckSquare,
+  ClipboardCheck,
   Clock,
   Contact,
   Fingerprint,
@@ -25,6 +26,7 @@ import {
   Shield,
   Tag,
   Timer,
+  UserPlus,
   Users,
   Wallet,
   type LucideIcon,
@@ -59,6 +61,8 @@ const icons: Record<NavIcon, LucideIcon> = {
   receipt: Receipt,
   landmark: Landmark,
   chart: BarChart3,
+  clipboard: ClipboardCheck,
+  userPlus: UserPlus,
 };
 
 export interface NavSection {

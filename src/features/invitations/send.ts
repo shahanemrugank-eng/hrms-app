@@ -2,10 +2,11 @@ import "server-only";
 
 import { appUrl, sendEmail } from "@/lib/email";
 import type { Role } from "@/lib/capabilities";
+import type { createAdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
 import { generateToken, hashToken } from "@/lib/tokens";
 
-type Client = Awaited<ReturnType<typeof createClient>>;
+type Client = Awaited<ReturnType<typeof createClient>> | ReturnType<typeof createAdminClient>;
 
 /**
  * Create an invitation as the signed-in user (row-level security decides whether they may)
@@ -13,7 +14,8 @@ type Client = Awaited<ReturnType<typeof createClient>>;
  */
 export async function createAndSendInvitation(
   supabase: Client,
-  args: { companyId: string; companyName: string; email: string; role: Role; invitedBy: string },
+  /** invitedBy is null when the daily job sends an invitation an admin scheduled earlier. */
+  args: { companyId: string; companyName: string; email: string; role: Role; invitedBy: string | null },
 ) {
   const { error: revokeError } = await supabase
     .from("invitations")

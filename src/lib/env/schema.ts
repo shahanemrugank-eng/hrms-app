@@ -19,6 +19,8 @@ export const serverEnvSchema = clientEnvSchema.extend({
   /** SMTP connection for app emails, e.g. smtp://user:pass@smtp.example.com:587. Unset = log emails to the console. */
   SMTP_URL: z.url().optional(),
   EMAIL_FROM: z.string().default("HRMS <no-reply@hrms.local>"),
+  /** Protects /api/jobs/* (Vercel Cron sends it as a Bearer token). At least 32 characters. Unset = jobs refused. */
+  CRON_SECRET: z.string().min(32).optional(),
 });
 
 export type ClientEnv = z.infer<typeof clientEnvSchema>;

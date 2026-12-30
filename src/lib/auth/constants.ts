@@ -9,6 +9,7 @@ export const PUBLIC_PATHS = [
   "/invite",
   "/api/health",
   "/api/attendance/v1",
+  "/api/jobs",
 ];
 
 export function isPublicPath(pathname: string): boolean {

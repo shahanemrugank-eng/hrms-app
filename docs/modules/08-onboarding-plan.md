@@ -1,7 +1,7 @@
-# Module 08: Onboarding — plan (awaiting approval)
+# Module 08: Onboarding — plan (approved)
 
-Status: plan only (30 Dec 2026). Nothing is built. Approve or change sections A and B (the content), and the
-spec corrections in C, before any code.
+Status: approved with the defaults and built on 30 Dec 2026. What was built differently from this plan is listed
+under "Status" in `08-onboarding.md` (e.g. combined form + file tasks, case statuses open/completed/cancelled).
 
 ## A. Default joining template (for approval)
 

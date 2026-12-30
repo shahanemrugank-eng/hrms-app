@@ -3,7 +3,8 @@
 **Goal:** take a new joiner from accepted offer to fully set-up employee with every required document,
 declaration and letter in place, and show at a glance what is still missing.
 **Depends on:** 01, 02. Module 09 (assets) adds "issue laptop" style tasks once it exists.
-**Status:** draft for review (30 Dec 2026). Indian rules behind it: `research-08-11-india.md`.
+**Status:** built 30 Dec 2026 with the proposed defaults (see "Status" below). Indian rules behind it:
+`research-08-11-india.md`.
 
 ## Why (Indian context)
 - **Appointment letter is now a legal duty.** OSH Code 2020, s.6(1)(f), in force from 21 Nov 2025: every
@@ -82,15 +83,34 @@ templates, letter templates, "employees without appointment letter" report.
 5. Probation confirmation (letter + status change) is part of this module.
 
 ## Tests that must pass
-- [ ] A joiner before the join date can see their checklist and nothing else (pgTAP + e2e).
-- [ ] A joiner cannot write `employee_private` directly; an approved submission writes it; a rejected one does not.
-- [ ] Manager, other members and support cannot read another person's submissions, nominees or documents.
-- [ ] A 12-digit Aadhaar number is refused in every text field (database check), only `aadhaar_last4` stored.
-- [ ] Nominee shares not totalling 100% per scheme are refused; minor without guardian refused.
-- [ ] Case cannot complete with an open required task; waive needs a reason and is audited.
-- [ ] Editing a template does not change tasks in an open case.
-- [ ] Appointment letter PDF contains the required fields; "without appointment letter" report is correct.
-- [ ] Company B cannot see company A's cases, templates or letters (fixture row + `01_tenant_isolation`).
+- [x] A joiner before the join date can see their checklist and nothing else (pgTAP `08_onboarding`; e2e
+      `onboarding.spec.ts` written, not yet run against a full Supabase stack).
+- [x] A joiner cannot write `employee_private` directly; an approved submission writes it; a rejected one does not.
+- [x] Manager, other members and support cannot read another person's submissions, nominees or documents.
+- [x] A 12-digit Aadhaar number is refused in every text field (database check), only `aadhaar_last4` stored.
+- [x] Nominee shares not totalling 100% per scheme are refused; minor without guardian refused.
+- [x] Case cannot complete with an open required task; waive needs a reason and is audited.
+- [x] Editing a template does not change tasks in an open case.
+- [x] Appointment letter fields: required ones are checked before issuing and filled from the record
+      (`letters.test.ts`); the "without appointment letter" list is on the board. The PDF itself is not
+      text-checked by a test.
+- [x] Company B cannot see company A's cases, templates or letters (fixture row + `01_tenant_isolation`).
+
+## Status (30 Dec 2026)
+Built with the defaults: invitation 7 days before joining (0–7, per company), probation confirmation letter
+included, no offer letters, company registration details (legal name, registered address, CIN/LLPIN,
+signatory) kept in `onboarding_settings`. Differences from the text above:
+- Case statuses are `open / completed / cancelled`; "pre-joining" is the membership status `pre_joining`
+  (set automatically when someone accepts before their join date, cleared on the join date by the daily job).
+- Several items combine a form and a file (e.g. PAN: number + copy); such a task is "submitted" once both
+  are in. Background-check consent is a policy (`bgv_consent`) the joiner acknowledges.
+- Policies live in `company_policies` (versioned, draft until published); `policy_acknowledgements` points
+  at a version. Four sample policies are seeded as drafts: replace the text before publishing.
+- Invitations for people joining later than the window are sent by the daily job `/api/jobs/daily`
+  (Vercel Cron). It only sends a FIRST invitation: an expired or revoked invitation is never re-sent
+  automatically.
+- Letter wording is a starting template; have it checked against the state's OSH and Shops and
+  Establishments rules before use.
 
 ## Prompt
 > Read CLAUDE.md, docs/modules/08-onboarding.md and docs/modules/research-08-11-india.md. Plan this module only.

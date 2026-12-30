@@ -385,6 +385,34 @@ begin
 end;
 $$;
 
+-- Module 08: onboarding. Settings, the default template, letter templates and draft policies exist per company
+-- automatically. Company B gets an onboarding case for E102 with a submitted form, an emergency contact, a
+-- nominee, a previous job, an issued letter and a policy acknowledgement, so isolation covers every table.
+create or replace function tests.seed_08() returns void
+language plpgsql security definer set search_path = '' as $$
+declare b uuid := tests.id('b'); e uuid := tests.id('e_b_member'); c uuid; t uuid; s uuid; d uuid; pol uuid;
+begin
+  c := public.start_onboarding(e);
+  insert into tests.ids values ('case_b', c);
+  select id into t from public.onboarding_tasks where case_id = c and form_section = 'personal';
+  insert into public.profile_submissions (company_id, employee_id, task_id, section, payload)
+  values (b, e, t, 'personal', '{"blood_group": "O+"}') returning id into s;
+  update public.onboarding_tasks set submission_id = s, status = 'submitted' where id = t;
+  insert into public.emergency_contacts (company_id, employee_id, name, relationship, phone)
+  values (b, e, 'Asha Rao', 'Mother', '+91 98450 00000');
+  insert into public.nominees (company_id, employee_id, scheme, name, relationship, share_percent)
+  values (b, e, 'gratuity', 'Asha Rao', 'Mother', 100);
+  insert into public.employment_history (company_id, employee_id, employer, from_date, to_date)
+  values (b, e, 'Old Co', '2020-01-01', '2024-12-31');
+  insert into public.documents (company_id, employee_id, type, title, storage_path)
+  values (b, e, 'appointment_letter', 'Appointment letter', b || '/' || e || '/appointment.pdf') returning id into d;
+  insert into public.issued_letters (company_id, employee_id, kind, document_id, reference_no)
+  values (b, e, 'appointment', d, 'APT/E102/2025');
+  update public.company_policies set active = true where company_id = b and code = 'code_of_conduct' returning id into pol;
+  insert into public.policy_acknowledgements (company_id, employee_id, policy_id) values (b, e, pol);
+end;
+$$;
+
 grant execute on all functions in schema tests to authenticated, anon;
 
 select tests.seed();
@@ -394,3 +422,4 @@ select tests.seed_04();
 select tests.seed_05();
 select tests.seed_05b();
 select tests.seed_06();
+select tests.seed_08();
