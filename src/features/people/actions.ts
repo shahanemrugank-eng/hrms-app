@@ -6,6 +6,7 @@ import { z } from "zod";
 import { errorHint, fail, friendlyError, ok, type ActionResult } from "@/lib/action";
 import { requireCapability } from "@/lib/auth/require";
 import { getSession } from "@/lib/auth/session";
+import { addDays, todayIn, type IsoDate } from "@/lib/dates";
 import { encryptPii, last4 } from "@/lib/crypto/pii";
 import { csvToObjects } from "@/lib/csv";
 import { checkFile, signedUrl, uploadFile } from "@/lib/storage";
@@ -62,13 +63,26 @@ async function provisionAccounts(rows: EmployeeRow[]) {
   }
 }
 
+/**
+ * Invite people who have no account in the company yet. Someone joining later than the company's "days before
+ * joining" window is invited by the daily job when the window opens (an invitation link expires after 7 days).
+ */
 async function inviteNewPeople(
   supabase: Client,
   companyId: string,
   companyName: string,
   invitedBy: string,
-  emails: string[],
+  rows: EmployeeRow[],
+  today: string,
 ) {
+  const { data: settings } = await supabase
+    .from("onboarding_settings")
+    .select("invite_days_before")
+    .eq("company_id", companyId)
+    .maybeSingle();
+  const cutoff = addDays(today as IsoDate, settings?.invite_days_before ?? 7);
+  const emails = rows.filter((r) => r.join_date <= cutoff).map((r) => r.email);
+  if (!emails.length) return 0;
   const { data } = await supabase
     .from("memberships")
     .select("status, role, profiles!inner(email)")
@@ -100,7 +114,8 @@ async function saveRows(companyId: string, rows: EmployeeRow[]) {
     companyId,
     membership.name,
     session.userId,
-    rows.map((r) => r.email),
+    rows,
+    todayIn(membership.timezone),
   );
   return { errors: [], invited };
 }
@@ -180,14 +195,21 @@ export async function addEmployee(
   );
   const { rows, errors } = validateRows([raw]);
   if (errors.length) return ok({ errors });
+  let invited = 0;
   try {
     const result = await saveRows(companyId, rows);
     if (result.errors.length) return ok({ errors: result.errors });
+    invited = result.invited;
   } catch (error) {
     return fail(friendlyError(error));
   }
   revalidatePath("/people");
-  return ok({ errors: [] }, `${rows[0]!.email} added`);
+  return ok(
+    { errors: [] },
+    invited
+      ? `${rows[0]!.email} added and invited`
+      : `${rows[0]!.email} added. The invitation goes out a few days before they join.`,
+  );
 }
 
 const jobSchema = z.object({
@@ -259,6 +281,58 @@ export async function updateEmployee(_prev: ActionResult | null, form: FormData)
   return ok(undefined, "Saved");
 }
 
+const termsSchema = z
+  .object({
+    companyId: z.uuid(),
+    employeeId: z.uuid(),
+    employment_type: z.enum(["permanent", "probation", "fixed_term", "intern", "consultant"]),
+    probation_end: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.literal("")]),
+    contract_end: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.literal("")]),
+    notice_days: z.union([
+      z.coerce.number().int().min(0, "Notice: 0 to 365 days").max(365, "Notice: 0 to 365 days"),
+      z.literal(""),
+    ]),
+    grade: z.string().trim().max(40, "Grade: at most 40 characters"),
+    skill_category: z.enum(["", "unskilled", "semi_skilled", "skilled", "highly_skilled"]),
+  })
+  .refine((v) => v.employment_type !== "fixed_term" || v.contract_end, {
+    message: "A fixed-term contract needs an end date",
+  });
+
+/** Employment terms used by letters, onboarding and (later) exit: type, probation, contract end, notice, grade. */
+export async function updateEmploymentTerms(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const parsed = termsSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return fail(firstIssue(parsed.error));
+  const v = parsed.data;
+  try {
+    const { supabase } = await requireCapability(v.companyId, "people.manage");
+    const { error } = await supabase
+      .from("employees")
+      .update({
+        employment_type: v.employment_type,
+        probation_end: v.probation_end || null,
+        contract_end: v.contract_end || null,
+        notice_days: v.notice_days === "" ? null : v.notice_days,
+        grade: v.grade || null,
+        skill_category: v.skill_category || null,
+      })
+      .eq("id", v.employeeId)
+      .eq("company_id", v.companyId);
+    if (error) {
+      if (
+        error.message.includes("employees_probation_after_join") ||
+        error.message.includes("employees_contract_after_join")
+      )
+        return fail("End dates must be on or after the join date.");
+      return fail(friendlyError(error));
+    }
+  } catch (error) {
+    return fail(friendlyError(error));
+  }
+  revalidatePath(`/people/${v.employeeId}`);
+  return ok(undefined, "Employment terms saved");
+}
+
 export async function savePrivateDetails(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const companyId = String(form.get("companyId") ?? "");
   const employeeId = String(form.get("employeeId") ?? "");
@@ -297,7 +371,25 @@ export async function savePrivateDetails(_prev: ActionResult | null, form: FormD
 const docSchema = z.object({
   companyId: z.uuid(),
   employeeId: z.uuid(),
-  type: z.enum(["id_proof", "address_proof", "offer_letter", "contract", "education", "payslip", "other"]),
+  type: z.enum([
+    "id_proof",
+    "address_proof",
+    "offer_letter",
+    "contract",
+    "education",
+    "payslip",
+    "other",
+    "pan_card",
+    "aadhaar_masked",
+    "photo",
+    "bank_proof",
+    "previous_employment",
+    "pf_form_11",
+    "pf_form_2",
+    "gratuity_form_f",
+    "esic_declaration",
+    "bgv_report",
+  ]),
   title: z.string().trim().min(1, "Give the document a title").max(120),
 });
 

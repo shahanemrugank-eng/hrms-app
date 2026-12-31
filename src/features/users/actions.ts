@@ -30,7 +30,8 @@ export async function inviteUser(_prev: ActionResult | null, form: FormData): Pr
       .eq("company_id", companyId)
       .eq("profiles.email", email)
       .maybeSingle();
-    if (existing?.status === "active") return fail("That person is already an active member.");
+    if (existing?.status === "active" || existing?.status === "pre_joining")
+      return fail("That person is already an active member.");
 
     await createAndSendInvitation(supabase, {
       companyId,

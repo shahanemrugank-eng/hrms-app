@@ -23,6 +23,19 @@ export async function shellProps(session: Session, company: ActiveCompany | null
       .eq("company_id", company.id)
       .maybeSingle();
     const features = new Set(att?.attendance_mode === "punches" ? ["attendance"] : []);
+    // "My onboarding" while my own onboarding is open (always before joining).
+    if (!company.supportMode) {
+      const { data: me } = await supabase.rpc("my_onboarding_employee_id", { p_company_id: company.id });
+      if (company.preJoining) features.add("onboarding");
+      else if (me) {
+        const { count: open } = await supabase
+          .from("onboarding_cases")
+          .select("id", { count: "exact", head: true })
+          .eq("employee_id", me)
+          .eq("status", "open");
+        if (open) features.add("onboarding");
+      }
+    }
     sections.push({
       items: companyNav.filter(
         (i) => (!i.capability || canView(company, i.capability)) && (!i.feature || features.has(i.feature)),

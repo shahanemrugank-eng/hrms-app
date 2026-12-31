@@ -37,7 +37,11 @@ export default async function SalariesPage() {
     else current.set(s.employee_id, { from: "", gross: "", next: s.effective_from });
   }
   const list = (people ?? []).filter(
-    (p) => p.membership_status === "active" || (p.exit_date && p.exit_date >= today.slice(0, 8) + "01"),
+    // Joiners too (invited or joining soon), so their salary can be set before the first payroll.
+    (p) =>
+      p.membership_status === "active" ||
+      ((p.membership_status === "pre_joining" || p.membership_status === "invited") && !p.exit_date) ||
+      (p.exit_date && p.exit_date >= today.slice(0, 8) + "01"),
   );
 
   return (

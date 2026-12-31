@@ -2,7 +2,7 @@
 
 ## Separate production project (not done yet)
 
-The "HRMS" Supabase project is staging (and is in Singapore). Production needs its own project and keys:
+The "HRMS Mumbai" Supabase project is staging. Production needs its own project and keys:
 
 1. Create a Supabase project in **South Asia (Mumbai)**, Pro plan (daily backups), strong database password.
 2. Apply the migrations with `supabase db push` (or the connector), then check the fingerprint against staging.

@@ -11,6 +11,12 @@ const tones: Record<string, Tone> = {
   approved: "success",
   done: "success",
   invited: "secondary",
+  pre_joining: "secondary",
+  // Onboarding
+  open: "warning",
+  verified: "success",
+  completed: "success",
+  waived: "outline",
   draft: "secondary",
   todo: "secondary",
   submitted: "warning",
@@ -36,7 +42,10 @@ const tones: Record<string, Tone> = {
   weekly_off: "outline",
 };
 
+const labels: Record<string, string> = { pre_joining: "Joining soon" };
+
 export function statusLabel(status: string): string {
+  if (labels[status]) return labels[status];
   const s = status.replace(/_/g, " ");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }

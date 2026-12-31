@@ -22,7 +22,7 @@ export interface MemberRow {
   name: string;
   email: string;
   role: Role;
-  status: "invited" | "active" | "inactive";
+  status: "invited" | "active" | "inactive" | "pre_joining";
   isMe: boolean;
 }
 
@@ -111,7 +111,7 @@ function StatusButton({
   const [pending, start] = useTransition();
   const [needsReplacement, setNeedsReplacement] = useState(false);
   const [replacement, setReplacement] = useState("");
-  const deactivate = row.status === "active";
+  const deactivate = row.status === "active" || row.status === "pre_joining";
 
   if (needsReplacement) {
     return (

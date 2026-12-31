@@ -33,6 +33,9 @@ export const CAPABILITIES = {
   "payslips.view": ["admin", "manager", "member"],
   // Reports (07): everyone may open them; each report shows only what its screens would.
   "reports.view": ["admin", "manager", "member"],
+  // Onboarding (08): everyone fills in their own checklist (also before joining); admins run it.
+  "onboarding.self": ["admin", "manager", "member"],
+  "onboarding.manage": ["admin"],
   "company.settings": ["admin"],
   "people.manage": ["admin"],
   "audit.read": ["admin"],
@@ -55,7 +58,11 @@ export const SUPPORT_VIEWABLE: readonly Capability[] = [
   "attendance.team",
   "attendance.manage",
   "reports.view",
+  "onboarding.manage",
 ];
+
+/** What someone who has accepted their invitation but not yet joined may open. The database enforces the same. */
+export const PRE_JOINING_ALLOWED: readonly Capability[] = ["onboarding.self"];
 
 export function can(role: Role | null | undefined, capability: Capability): boolean {
   if (!role) return false;

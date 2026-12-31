@@ -29,13 +29,13 @@ If your computer cannot run Docker, use a second free cloud project for developm
 
 Check current prices and limits before subscribing.
 
-## Current status (29 Nov 2026)
+## Current status (25 Dec 2026)
 
-| Environment | Status                                                                                                                                                                                                                                                                                                                                                                                 |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Development | Done: Supabase CLI + Docker, `pnpm db:start` / `pnpm db:reset`, demo seed data.                                                                                                                                                                                                                                                                                                        |
-| Staging     | Supabase project **"HRMS"**, but in **Singapore (ap-southeast-1)**, not Mumbai as planned. A region cannot be changed; create a Mumbai project and move to it if data residency matters. Migrations 00–07 applied (through the Supabase connector, at the owner's request, instead of `supabase db push`); their versions match the files, so `supabase db push` will not re-run them. |
-| Production  | Not created yet. Module 07 asks for a separate Pro project in Mumbai with its own keys, backups on and one rehearsed restore before real data.                                                                                                                                                                                                                                         |
+| Environment | Status                                                                                                                                                                                                                                                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Development | Done: Supabase CLI + Docker, `pnpm db:start` / `pnpm db:reset`, demo seed data.                                                                                                                                                                                                                                              |
+| Staging     | Supabase project **"HRMS Mumbai"** (`qjrmemeosgdhbauwqqnl`, Mumbai ap-south-1), moved from the Singapore project "HRMS" on 25 Dec 2026 (schema, auth users, data and cron jobs copied; every table checked identical). Migrations 00–07 applied; their versions match the files, so `supabase db push` will not re-run them. |
+| Production  | Not created yet. Module 07 asks for a separate Pro project in Mumbai with its own keys, backups on and one rehearsed restore before real data.                                                                                                                                                                               |
 
 Rule kept: the schema is changed only by migration files in `supabase/migrations/`, never in the dashboard.
 

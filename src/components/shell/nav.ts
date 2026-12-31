@@ -24,7 +24,9 @@ export type NavIcon =
   | "wallet"
   | "receipt"
   | "landmark"
-  | "chart";
+  | "chart"
+  | "clipboard"
+  | "userPlus";
 
 export interface NavItem {
   href: string;
@@ -33,12 +35,14 @@ export interface NavItem {
   /** Shown only to users who can view this capability. */
   capability?: Capability;
   /** Shown only when the company uses this optional module. */
-  feature?: "attendance";
+  feature?: "attendance" | "onboarding";
 }
 
 /** Company menu. Each module adds its entries when it ships. */
 export const companyNav: NavItem[] = [
-  { href: "/", label: "Home", icon: "home" },
+  { href: "/", label: "Home", icon: "home", capability: "company.read" },
+  // Shown while the person has onboarding open (and the only item before their join date).
+  { href: "/welcome", label: "My onboarding", icon: "clipboard", capability: "onboarding.self", feature: "onboarding" },
   { href: "/time", label: "Time", icon: "timer", capability: "time.log" },
   {
     href: "/attendance",
@@ -53,6 +57,7 @@ export const companyNav: NavItem[] = [
   { href: "/payslips", label: "My payslips", icon: "receipt", capability: "payslips.view" },
   { href: "/work", label: "Work", icon: "kanban", capability: "work.view" },
   { href: "/people", label: "People", icon: "contact", capability: "people.read" },
+  { href: "/onboarding", label: "Onboarding", icon: "userPlus", capability: "onboarding.manage" },
   { href: "/reports", label: "Reports", icon: "chart", capability: "reports.view" },
   { href: "/announcements", label: "Announcements", icon: "megaphone", capability: "announcements.read" },
   { href: "/holidays", label: "Holidays", icon: "calendar", capability: "calendar.read" },
@@ -67,6 +72,7 @@ export const settingsNav: NavItem[] = [
   { href: "/settings/time-categories", label: "Time categories", icon: "tag", capability: "time.categories" },
   { href: "/settings/attendance", label: "Attendance settings", icon: "settings", capability: "attendance.manage" },
   { href: "/settings/payroll", label: "Payroll settings", icon: "landmark", capability: "payroll.manage" },
+  { href: "/settings/onboarding", label: "Onboarding settings", icon: "userPlus", capability: "onboarding.manage" },
   { href: "/settings/leave-balances", label: "Leave balances", icon: "scale", capability: "leave.manage" },
   { href: "/settings/company", label: "Company settings", icon: "building", capability: "company.settings" },
   { href: "/settings/audit", label: "Audit log", icon: "scroll", capability: "audit.read" },

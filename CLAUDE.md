@@ -160,6 +160,22 @@ docs/modules/             module specs
 - Uploads go through `uploadFile`, which checks the file's first bytes against its type. Log error codes, never
   error objects. Security headers live in `next.config.ts`.
 
+## Onboarding (module 08) — reuse, don't reinvent
+
+- Membership status `pre_joining`: set by a trigger when an invited person is activated before their join date;
+  `my_role()` ignores it. Pre-joiners only get `PRE_JOINING_ALLOWED` capabilities (`/welcome`); pages redirect there.
+  Onboarding RLS uses `private.my_onboarding_employee_ids()` (active or pre-joining).
+- Joiner data goes through `save_onboarding_form` → `profile_submissions` → `review_onboarding_task('verify')`, which
+  calls `private.apply_submission`. Never write `employee_private`/`nominees` for a joiner directly.
+- Uploads: `onboarding_upload_allowed` first, then `uploadFile`, then `attach_onboarding_document`.
+- Aadhaar: only `aadhaar_last4` and a masked copy. `private.no_aadhaar()` checks free text; `hasAadhaarLike` mirrors it.
+- Letters: facts (`features/onboarding/facts.ts`) → `letterFields` (missing list) → `renderLetter` → `renderLetterPdf`
+  → `issue_letter`. Unknown `{{placeholders}}` are refused when a template is saved.
+- Exit (module 11) should read `employees.notice_days`, `employment_type` and `contract_end`; assets (09) can add
+  template items with owner `it`.
+- Daily jobs that send email run from `/api/jobs/daily` (Vercel Cron, `CRON_SECRET`); database-only jobs use pg_cron.
+- Zod 4 runs `.refine` even after a `.regex` failed: a refine must not throw on bad input.
+
 ## Commands
 
 `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:db` · `pnpm test:e2e` · `pnpm db:reset` · `pnpm db:new <name>` · `pnpm db:types` · `pnpm attendance:simulate`

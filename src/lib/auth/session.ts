@@ -4,7 +4,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { can, SUPPORT_VIEWABLE, type Capability, type Role } from "@/lib/capabilities";
+import { can, PRE_JOINING_ALLOWED, SUPPORT_VIEWABLE, type Capability, type Role } from "@/lib/capabilities";
 import { createClient } from "@/lib/supabase/server";
 
 import { ACTIVE_COMPANY_COOKIE } from "./constants";
@@ -16,6 +16,8 @@ export interface CompanyMembership {
   status: "active" | "suspended";
   timezone: string;
   role: Role;
+  /** Accepted the invitation but has not reached their join date: sees only their onboarding. */
+  preJoining: boolean;
 }
 
 export interface Session {
@@ -39,6 +41,8 @@ export interface ActiveCompany {
   role: Role | null;
   /** A platform admin viewing through a support grant. Nothing can be changed. */
   supportMode: boolean;
+  /** Joining later: only the onboarding pages (capability "onboarding.self") are open. */
+  preJoining: boolean;
 }
 
 /** The signed-in user, or null. Cached for the request. */
@@ -63,6 +67,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     status: c.company_status,
     timezone: c.timezone,
     role: c.role,
+    preJoining: c.pre_joining,
   }));
   const isPlatformAdmin = !!platform.data;
 
@@ -104,6 +109,7 @@ export const getActiveCompany = cache(async (): Promise<ActiveCompany | null> =>
       timezone: member.timezone,
       role: member.role,
       supportMode: false,
+      preJoining: member.preJoining,
     };
   }
 
@@ -112,7 +118,7 @@ export const getActiveCompany = cache(async (): Promise<ActiveCompany | null> =>
     const { data: hasAccess } = await supabase.rpc("has_support_access", { p_company_id: wanted });
     if (hasAccess) {
       const { data: company } = await supabase.from("companies").select("id, name, timezone").eq("id", wanted).single();
-      if (company) return { ...company, role: null, supportMode: true };
+      if (company) return { ...company, role: null, supportMode: true, preJoining: false };
     }
   }
 
@@ -123,12 +129,14 @@ export const getActiveCompany = cache(async (): Promise<ActiveCompany | null> =>
         timezone: active[0].timezone,
         role: active[0].role,
         supportMode: false,
+        preJoining: active[0].preJoining,
       }
     : null;
 });
 
 /** Can the current user see a page needing this capability (support mode views read-only pages)? */
 export function canView(company: ActiveCompany, capability: Capability): boolean {
+  if (company.preJoining) return PRE_JOINING_ALLOWED.includes(capability);
   return company.supportMode ? SUPPORT_VIEWABLE.includes(capability) : can(company.role, capability);
 }
 
@@ -137,6 +145,6 @@ export async function requireCompanyPage(capability: Capability, path: string) {
   const session = await requireSession(path);
   const company = await getActiveCompany();
   if (!company) redirect(session.isPlatformAdmin ? "/platform" : "/no-access");
-  if (!canView(company, capability)) redirect("/");
+  if (!canView(company, capability)) redirect(company.preJoining ? "/welcome" : "/");
   return { session, company };
 }
