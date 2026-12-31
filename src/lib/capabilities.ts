@@ -36,6 +36,9 @@ export const CAPABILITIES = {
   // Onboarding (08): everyone fills in their own checklist (also before joining); admins run it.
   "onboarding.self": ["admin", "manager", "member"],
   "onboarding.manage": ["admin"],
+  // Assets (09): everyone sees what they hold and can ask for more; managers also see their team's; admins run the register.
+  "assets.self": ["admin", "manager", "member"],
+  "assets.manage": ["admin"],
   "company.settings": ["admin"],
   "people.manage": ["admin"],
   "audit.read": ["admin"],
@@ -59,6 +62,7 @@ export const SUPPORT_VIEWABLE: readonly Capability[] = [
   "attendance.manage",
   "reports.view",
   "onboarding.manage",
+  "assets.manage",
 ];
 
 /** What someone who has accepted their invitation but not yet joined may open. The database enforces the same. */

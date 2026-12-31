@@ -6,6 +6,11 @@ begin;
 \ir ../helpers/setup.psql
 select plan(52);
 
+-- The punches below are in November 2026, and a settings change rebuilds only this month and the last one.
+-- Freeze the company calendar at 30 Nov 2026 so the test does not depend on the day it runs (rolled back below).
+create or replace function private.company_today(p_company_id uuid)
+returns date language sql stable set search_path = '' as $$ select date '2026-11-30' $$;
+
 -- Company A, Asia/Kolkata, default week (Sat + Sun off). 16-20 Nov 2026 is Monday to Friday.
 create function pg_temp.status(p_emp text, p_day date) returns text language sql security definer as $$
   select status::text from public.attendance_days where employee_id = tests.id(p_emp) and date = p_day;

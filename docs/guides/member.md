@@ -28,6 +28,12 @@
 
 - **My payslips** lists your payslips once salaries are paid; open the PDF to download it.
 
+## Assets
+
+**My assets** lists the company equipment with you. When something is handed over, press **I have received it**.
+Ask for equipment there too; your approver decides and an admin hands it over. If HR proposes a recovery for
+damage or loss, you see it there and can respond before they decide.
+
 ## Your data
 
 - Your manager sees your leave, time and attendance; only HR admins see salary, PAN and bank details.

@@ -21,6 +21,11 @@ week, and overdue tasks.
 - Create projects, add members, and plan tasks with estimates and due dates. **Work → Workload** shows open and
   overdue tasks per person.
 
+## Assets
+
+Asset requests from your team arrive in **Approvals**. **My assets** also lists what your team members hold
+(without cost).
+
 ## Reports
 
 - **Reports** gives time by project and person, estimate against actual (projects you own), attendance and absences,

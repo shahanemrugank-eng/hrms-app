@@ -176,6 +176,15 @@ docs/modules/             module specs
 - Daily jobs that send email run from `/api/jobs/daily` (Vercel Cron, `CRON_SECRET`); database-only jobs use pg_cron.
 - Zod 4 runs `.refine` even after a `.regex` failed: a refine must not throw on bad input.
 
+## Assets (module 09) — reuse, don't reinvent
+
+- Status changes only through `assign_asset`, `return_asset`, `record_asset_event`; one open assignment per asset
+  (`asset_assignments_one_open`). Wipe-on-return devices go to `in_repair` until a `wiped` event.
+- Cost, vendor and invoice are in `asset_financials` (admins only). The join shows as a list in the generated types.
+- Recoveries: `propose_asset_recovery` → `respond_asset_recovery` → `decide_asset_recovery`. Exit (11) reads open
+  `asset_assignments` and `asset_recoveries where decision = 'recover' and settle_in = 'final_settlement'`.
+- Payroll approval refuses deductions above half of wages; anything that adds deductions relies on that check.
+
 ## Commands
 
 `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:db` · `pnpm test:e2e` · `pnpm db:reset` · `pnpm db:new <name>` · `pnpm db:types` · `pnpm attendance:simulate`

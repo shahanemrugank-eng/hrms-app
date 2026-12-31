@@ -117,6 +117,554 @@ export type Database = {
           },
         ];
       };
+      asset_assignments: {
+        Row: {
+          acknowledged_at: string | null;
+          asset_id: string;
+          assigned_by: string | null;
+          assigned_on: string;
+          company_id: string;
+          created_at: string;
+          employee_id: string;
+          expected_return: string | null;
+          id: string;
+          received_by: string | null;
+          request_id: string | null;
+          return_condition: string | null;
+          return_notes: string | null;
+          returned_on: string | null;
+          updated_at: string;
+          wiped: boolean | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          acknowledged_at?: string | null;
+          asset_id: string;
+          assigned_by?: string | null;
+          assigned_on: string;
+          company_id: string;
+          created_at?: string;
+          employee_id: string;
+          expected_return?: string | null;
+          id?: string;
+          received_by?: string | null;
+          request_id?: string | null;
+          return_condition?: string | null;
+          return_notes?: string | null;
+          returned_on?: string | null;
+          updated_at?: string;
+          wiped?: boolean | null;
+        };
+        Update: {
+          acknowledged_at?: string | null;
+          asset_id?: string;
+          assigned_by?: string | null;
+          assigned_on?: string;
+          company_id?: string;
+          created_at?: string;
+          employee_id?: string;
+          expected_return?: string | null;
+          id?: string;
+          received_by?: string | null;
+          request_id?: string | null;
+          return_condition?: string | null;
+          return_notes?: string | null;
+          returned_on?: string | null;
+          updated_at?: string;
+          wiped?: boolean | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "asset_assignments_asset_id_company_id_fkey";
+            columns: ["asset_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "assets";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "asset_assignments_assigned_by_fkey";
+            columns: ["assigned_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "asset_assignments_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "asset_assignments_received_by_fkey";
+            columns: ["received_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "asset_assignments_request_id_company_id_fkey";
+            columns: ["request_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "asset_requests";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      asset_categories: {
+        Row: {
+          active: boolean;
+          code: string;
+          company_id: string;
+          created_at: string;
+          id: string;
+          name: string;
+          needs_serial: boolean;
+          perquisite_flag: string;
+          returnable: boolean;
+          updated_at: string;
+          wipe_on_return: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          code: string;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          name: string;
+          needs_serial?: boolean;
+          perquisite_flag?: string;
+          returnable?: boolean;
+          updated_at?: string;
+          wipe_on_return?: boolean;
+        };
+        Update: {
+          active?: boolean;
+          code?: string;
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          needs_serial?: boolean;
+          perquisite_flag?: string;
+          returnable?: boolean;
+          updated_at?: string;
+          wipe_on_return?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "asset_categories_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      asset_events: {
+        Row: {
+          asset_id: string;
+          assignment_id: string | null;
+          by: string | null;
+          company_id: string;
+          cost: number | null;
+          created_at: string;
+          id: string;
+          kind: string;
+          note: string | null;
+          on_date: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          asset_id: string;
+          assignment_id?: string | null;
+          by?: string | null;
+          company_id: string;
+          cost?: number | null;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          note?: string | null;
+          on_date: string;
+        };
+        Update: {
+          asset_id?: string;
+          assignment_id?: string | null;
+          by?: string | null;
+          company_id?: string;
+          cost?: number | null;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          on_date?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "asset_events_asset_id_company_id_fkey";
+            columns: ["asset_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "assets";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "asset_events_assignment_id_company_id_fkey";
+            columns: ["assignment_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "asset_assignments";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "asset_events_by_fkey";
+            columns: ["by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      asset_financials: {
+        Row: {
+          asset_id: string;
+          company_id: string;
+          cost: number | null;
+          created_at: string;
+          invoice_no: string | null;
+          purchase_date: string | null;
+          updated_at: string;
+          vendor: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          asset_id: string;
+          company_id: string;
+          cost?: number | null;
+          created_at?: string;
+          invoice_no?: string | null;
+          purchase_date?: string | null;
+          updated_at?: string;
+          vendor?: string | null;
+        };
+        Update: {
+          asset_id?: string;
+          company_id?: string;
+          cost?: number | null;
+          created_at?: string;
+          invoice_no?: string | null;
+          purchase_date?: string | null;
+          updated_at?: string;
+          vendor?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "asset_financials_asset_id_company_id_fkey";
+            columns: ["asset_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "assets";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      asset_recoveries: {
+        Row: {
+          amount: number;
+          assignment_id: string;
+          basis: string;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision: string | null;
+          decision_note: string | null;
+          employee_id: string;
+          employee_response: string | null;
+          id: string;
+          kind: string;
+          loss_amount: number;
+          notice_sent_at: string;
+          payroll_adjustment_id: string | null;
+          respond_by: string;
+          response_at: string | null;
+          settle_in: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          assignment_id: string;
+          basis: string;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision?: string | null;
+          decision_note?: string | null;
+          employee_id: string;
+          employee_response?: string | null;
+          id?: string;
+          kind: string;
+          loss_amount: number;
+          notice_sent_at?: string;
+          payroll_adjustment_id?: string | null;
+          respond_by: string;
+          response_at?: string | null;
+          settle_in?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          assignment_id?: string;
+          basis?: string;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision?: string | null;
+          decision_note?: string | null;
+          employee_id?: string;
+          employee_response?: string | null;
+          id?: string;
+          kind?: string;
+          loss_amount?: number;
+          notice_sent_at?: string;
+          payroll_adjustment_id?: string | null;
+          respond_by?: string;
+          response_at?: string | null;
+          settle_in?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "asset_recoveries_assignment_id_company_id_fkey";
+            columns: ["assignment_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "asset_assignments";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "asset_recoveries_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "asset_recoveries_decided_by_fkey";
+            columns: ["decided_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "asset_recoveries_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "asset_recoveries_payroll_adjustment_id_fkey";
+            columns: ["payroll_adjustment_id"];
+            isOneToOne: false;
+            referencedRelation: "payroll_adjustments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      asset_requests: {
+        Row: {
+          approver_id: string | null;
+          asset_id: string | null;
+          category_id: string;
+          company_id: string;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          employee_id: string;
+          id: string;
+          reason: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approver_id?: string | null;
+          asset_id?: string | null;
+          category_id: string;
+          company_id: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          employee_id: string;
+          id?: string;
+          reason: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          approver_id?: string | null;
+          asset_id?: string | null;
+          category_id?: string;
+          company_id?: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          employee_id?: string;
+          id?: string;
+          reason?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "asset_requests_approver_id_company_id_fkey";
+            columns: ["approver_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "asset_requests_asset_id_company_id_fkey";
+            columns: ["asset_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "assets";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "asset_requests_category_id_company_id_fkey";
+            columns: ["category_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "asset_categories";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "asset_requests_decided_by_fkey";
+            columns: ["decided_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "asset_requests_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      asset_settings: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          recovery_response_days: number;
+          updated_at: string;
+          warranty_notice_days: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          recovery_response_days?: number;
+          updated_at?: string;
+          warranty_notice_days?: number;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          recovery_response_days?: number;
+          updated_at?: string;
+          warranty_notice_days?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "asset_settings_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: true;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      assets: {
+        Row: {
+          category_id: string;
+          company_id: string;
+          condition: string;
+          created_at: string;
+          id: string;
+          location: string | null;
+          make: string | null;
+          model: string | null;
+          name: string;
+          notes: string | null;
+          retired_at: string | null;
+          retired_reason: string | null;
+          serial_no: string | null;
+          status: string;
+          tag: string;
+          updated_at: string;
+          warranty_notified_on: string | null;
+          warranty_until: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id: string;
+          company_id: string;
+          condition?: string;
+          created_at?: string;
+          id?: string;
+          location?: string | null;
+          make?: string | null;
+          model?: string | null;
+          name: string;
+          notes?: string | null;
+          retired_at?: string | null;
+          retired_reason?: string | null;
+          serial_no?: string | null;
+          status?: string;
+          tag: string;
+          updated_at?: string;
+          warranty_notified_on?: string | null;
+          warranty_until?: string | null;
+        };
+        Update: {
+          category_id?: string;
+          company_id?: string;
+          condition?: string;
+          created_at?: string;
+          id?: string;
+          location?: string | null;
+          make?: string | null;
+          model?: string | null;
+          name?: string;
+          notes?: string | null;
+          retired_at?: string | null;
+          retired_reason?: string | null;
+          serial_no?: string | null;
+          status?: string;
+          tag?: string;
+          updated_at?: string;
+          warranty_notified_on?: string | null;
+          warranty_until?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assets_category_id_company_id_fkey";
+            columns: ["category_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "asset_categories";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
       attendance_days: {
         Row: {
           company_id: string;
@@ -3583,6 +4131,7 @@ export type Database = {
     };
     Functions: {
       accept_invitation: { Args: { p_token: string }; Returns: string };
+      acknowledge_asset: { Args: { p_assignment_id: string }; Returns: undefined };
       acknowledge_letter: { Args: { p_letter_id: string }; Returns: undefined };
       acknowledge_onboarding_task: { Args: { p_task_id: string }; Returns: undefined };
       add_manual_punch: {
@@ -3625,6 +4174,16 @@ export type Database = {
       };
       approve_payroll_run: { Args: { p_run: string }; Returns: undefined };
       approver_for: { Args: { p_employee_id: string }; Returns: string };
+      assign_asset: {
+        Args: {
+          p_asset_id: string;
+          p_assigned_on?: string;
+          p_employee_id: string;
+          p_expected_return?: string;
+          p_request_id?: string;
+        };
+        Returns: string;
+      };
       attach_onboarding_document: {
         Args: { p_storage_path: string; p_task_id: string; p_title: string };
         Returns: string;
@@ -3632,6 +4191,7 @@ export type Database = {
       can_manage_project: { Args: { p_project: string }; Returns: boolean };
       can_read_company: { Args: { p_company_id: string }; Returns: boolean };
       can_see_project: { Args: { p_project: string }; Returns: boolean };
+      cancel_asset_request: { Args: { p_request_id: string }; Returns: undefined };
       cancel_leave: { Args: { p_request: string }; Returns: undefined };
       cancel_onboarding: { Args: { p_case_id: string; p_reason: string }; Returns: undefined };
       cancel_payroll_adjustment: { Args: { p_adjustment: string }; Returns: undefined };
@@ -3682,6 +4242,11 @@ export type Database = {
       };
       dashboard_admin: { Args: { p_company: string }; Returns: Json };
       deactivate_member: { Args: { p_membership_id: string; p_replacement_employee?: string }; Returns: undefined };
+      decide_asset_recovery: {
+        Args: { p_decision: string; p_month?: string; p_note?: string; p_recovery_id: string };
+        Returns: undefined;
+      };
+      decide_asset_request: { Args: { p_approve: boolean; p_note?: string; p_request_id: string }; Returns: undefined };
       decide_leave: { Args: { p_approve: boolean; p_note?: string; p_request: string }; Returns: undefined };
       decide_punch_request: { Args: { p_approve: boolean; p_note?: string; p_request: string }; Returns: undefined };
       decide_time_correction: { Args: { p_approve: boolean; p_note?: string; p_request: string }; Returns: undefined };
@@ -3705,6 +4270,14 @@ export type Database = {
         }[];
       };
       has_support_access: { Args: { p_company_id: string }; Returns: boolean };
+      import_assets: {
+        Args: { p_commit: boolean; p_company_id: string; p_rows: Json };
+        Returns: {
+          field: string;
+          message: string;
+          row_no: number;
+        }[];
+      };
       import_employees: {
         Args: { p_commit: boolean; p_company_id: string; p_rows: Json };
         Returns: {
@@ -3815,9 +4388,24 @@ export type Database = {
         Args: { p_company: string; p_device: string; p_file_hash: string; p_rows: Json };
         Returns: Json;
       };
+      propose_asset_recovery: {
+        Args: { p_amount: number; p_assignment_id: string; p_basis: string; p_kind: string; p_loss_amount: number };
+        Returns: string;
+      };
       rate_limit_exceeded: { Args: { p_key: string; p_max: number; p_window_seconds: number }; Returns: boolean };
       reassign_reports: { Args: { p_from_employee: string; p_to_employee: string }; Returns: number };
       rebuild_attendance: { Args: { p_company: string; p_from: string; p_to: string }; Returns: number };
+      record_asset_event: {
+        Args: {
+          p_asset_id: string;
+          p_cost?: number;
+          p_kind: string;
+          p_note?: string;
+          p_on?: string;
+          p_retired_reason?: string;
+        };
+        Returns: undefined;
+      };
       record_audit_event: {
         Args: { p_action: string; p_company_id: string; p_details?: Json; p_entity: string; p_entity_id?: string };
         Returns: undefined;
@@ -3886,6 +4474,7 @@ export type Database = {
           project_name: string;
         }[];
       };
+      request_asset: { Args: { p_category_id: string; p_company_id: string; p_reason: string }; Returns: string };
       request_punch: {
         Args: {
           p_company: string;
@@ -3897,6 +4486,17 @@ export type Database = {
       };
       request_time_correction: { Args: { p_company: string; p_reason: string; p_week_start: string }; Returns: string };
       reset_rate_limit: { Args: { p_key: string }; Returns: undefined };
+      respond_asset_recovery: { Args: { p_recovery_id: string; p_response: string }; Returns: undefined };
+      return_asset: {
+        Args: {
+          p_assignment_id: string;
+          p_condition: string;
+          p_notes?: string;
+          p_returned_on: string;
+          p_wiped?: boolean;
+        };
+        Returns: string;
+      };
       review_attendance_day: { Args: { p_absence?: number; p_day: string; p_note: string }; Returns: undefined };
       review_onboarding_task: {
         Args: { p_confirm_masked?: boolean; p_decision: string; p_reason?: string; p_task_id: string };

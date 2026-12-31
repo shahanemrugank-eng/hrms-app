@@ -413,6 +413,27 @@ begin
 end;
 $$;
 
+-- Module 09: one laptop in company B, assigned to b_member (acknowledged), with a request and a proposed recovery.
+create or replace function tests.seed_09() returns void
+language plpgsql security definer set search_path = '' as $$
+declare b uuid := tests.id('b'); e uuid := tests.id('e_b_member'); cat uuid; ast uuid; asg uuid;
+begin
+  select id into cat from public.asset_categories where company_id = b and code = 'laptop';
+  insert into public.assets (company_id, tag, category_id, name, serial_no, status, condition)
+  values (b, 'B-LT-001', cat, 'ThinkPad T14', 'PF-12345', 'assigned', 'good') returning id into ast;
+  insert into tests.ids values ('asset_b', ast);
+  insert into public.asset_financials (asset_id, company_id, purchase_date, cost, vendor)
+  values (ast, b, '2025-01-10', 85000, 'Laptop Mart');
+  insert into public.asset_requests (company_id, employee_id, category_id, reason, approver_id)
+  values (b, e, (select id from public.asset_categories where company_id = b and code = 'monitor'), 'Second screen',
+          tests.id('m_b_admin'));
+  insert into public.asset_assignments (company_id, asset_id, employee_id, assigned_on, acknowledged_at)
+  values (b, ast, e, '2025-01-15', now()) returning id into asg;
+  insert into public.asset_recoveries (company_id, assignment_id, employee_id, kind, loss_amount, amount, basis, respond_by)
+  values (b, asg, e, 'damage', 12000, 9000, 'Screen repair quote', '2027-01-07');
+end;
+$$;
+
 grant execute on all functions in schema tests to authenticated, anon;
 
 select tests.seed();
@@ -423,3 +444,4 @@ select tests.seed_05();
 select tests.seed_05b();
 select tests.seed_06();
 select tests.seed_08();
+select tests.seed_09();

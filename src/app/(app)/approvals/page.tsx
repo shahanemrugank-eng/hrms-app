@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 
 import { formatMinutes } from "@/features/time/duration";
 
-import { LeaveApprovals, TimeApprovals } from "./leave-approvals";
+import { AssetApprovals, LeaveApprovals, TimeApprovals } from "./leave-approvals";
 
 export const metadata: Metadata = { title: "Approvals" };
 
@@ -42,16 +42,25 @@ export default async function ApprovalsPage() {
     .eq("company_id", company.id)
     .eq("status", "submitted")
     .order("created_at");
+  let assetQuery = supabase
+    .from("asset_requests")
+    .select("id, employee_id, reason, approver_id, created_at, asset_categories(name)")
+    .eq("company_id", company.id)
+    .eq("status", "pending")
+    .order("created_at");
   if (company.role !== "admin" && me) {
+    assetQuery = assetQuery.eq("approver_id", me.id);
     sheetQuery = sheetQuery.eq("approver_id", me.id);
     corrQuery = corrQuery.eq("approver_id", me.id);
   }
-  const [{ data: requests }, { data: people }, { data: sheets }, { data: corrections }] = await Promise.all([
-    query,
-    supabase.rpc("company_directory", { p_company_id: company.id }),
-    sheetQuery,
-    corrQuery,
-  ]);
+  const [{ data: requests }, { data: people }, { data: sheets }, { data: corrections }, { data: assetRequests }] =
+    await Promise.all([
+      query,
+      supabase.rpc("company_directory", { p_company_id: company.id }),
+      sheetQuery,
+      corrQuery,
+      assetQuery,
+    ]);
   const sheetIds = (sheets ?? []).map((s) => s.id);
   const { data: sheetEntries } = sheetIds.length
     ? await supabase.from("time_entries").select("timesheet_id, minutes").in("timesheet_id", sheetIds)
@@ -105,6 +114,18 @@ export default async function ApprovalsPage() {
       })),
   ];
 
+  const assetItems = (assetRequests ?? [])
+    .filter((r) => notMine(r.employee_id))
+    .map((r) => ({
+      id: r.id,
+      kind: "Asset",
+      requester: who(r.employee_id),
+      summary: `Needs: ${r.asset_categories?.name ?? "an asset"}`,
+      detail: r.reason,
+      context: ctx(r.approver_id),
+      submitted: formatDateTime(new Date(r.created_at), company.timezone),
+    }));
+
   return (
     <>
       <PageHeader title="Approvals" description="Requests waiting for your decision." />
@@ -117,6 +138,12 @@ export default async function ApprovalsPage() {
           <h2 className="text-lg font-semibold">Time</h2>
           <TimeApprovals companyId={company.id} items={timeItems} readOnly={company.supportMode} />
         </section>
+        {assetItems.length ? (
+          <section className="grid gap-3">
+            <h2 className="text-lg font-semibold">Assets</h2>
+            <AssetApprovals companyId={company.id} items={assetItems} readOnly={company.supportMode} />
+          </section>
+        ) : null}
       </div>
     </>
   );

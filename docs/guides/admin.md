@@ -34,6 +34,18 @@ requests nobody has decided for more than three days.
 5. Download the bank file and pay through your bank; mark paid (employees then see payslips); lock.
 6. Corrections after approval go in as adjustments in a later month.
 
+## Assets
+
+- **Assets** is the register. Add equipment one by one or import your existing list (**Import CSV**, download the
+  template first). Purchase cost, vendor and invoice number are visible to admins only.
+- Open an asset to hand it over. The employee is notified and asked to confirm receipt; until they do, no
+  recovery is possible for it. On return, record the condition and, for laptops, desktops and phones, whether
+  the data was wiped: an unwiped device stays out of stock until you record the wipe.
+- For damage or loss caused by the employee, propose a recovery on the asset page with the amount and how it
+  was worked out (never more than the loss). They have 7 days to respond (change it in **Settings → Asset
+  settings**). Then, in **Assets → Recoveries**, recover it through a payroll month, leave it for the final
+  settlement, or waive it. Payroll approval refuses a month where deductions exceed half of someone's wages.
+
 ## Reports and audit
 
 - Reports covers time, estimates, attendance, leave balances and the payroll register. Every CSV download is
