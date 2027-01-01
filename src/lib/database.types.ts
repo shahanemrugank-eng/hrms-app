@@ -68,6 +68,87 @@ export type Database = {
           },
         ];
       };
+      advances: {
+        Row: {
+          amount: number;
+          company_id: string;
+          created_at: string;
+          employee_id: string;
+          id: string;
+          issued_by: string | null;
+          issued_on: string;
+          reference: string | null;
+          settled_amount: number;
+          settled_at: string | null;
+          settled_claim_id: string | null;
+          status: string;
+          travel_request_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          company_id: string;
+          created_at?: string;
+          employee_id: string;
+          id?: string;
+          issued_by?: string | null;
+          issued_on: string;
+          reference?: string | null;
+          settled_amount?: number;
+          settled_at?: string | null;
+          settled_claim_id?: string | null;
+          status?: string;
+          travel_request_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          company_id?: string;
+          created_at?: string;
+          employee_id?: string;
+          id?: string;
+          issued_by?: string | null;
+          issued_on?: string;
+          reference?: string | null;
+          settled_amount?: number;
+          settled_at?: string | null;
+          settled_claim_id?: string | null;
+          status?: string;
+          travel_request_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "advances_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "advances_issued_by_fkey";
+            columns: ["issued_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "advances_settled_claim_id_company_id_fkey";
+            columns: ["settled_claim_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "expense_claims";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "advances_travel_request_id_company_id_fkey";
+            columns: ["travel_request_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "travel_requests";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
       announcements: {
         Row: {
           body: string;
@@ -983,6 +1064,45 @@ export type Database = {
           },
         ];
       };
+      city_tiers: {
+        Row: {
+          city: string;
+          company_id: string;
+          created_at: string;
+          id: string;
+          state: string | null;
+          tier: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          city: string;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          state?: string | null;
+          tier: number;
+          updated_at?: string;
+        };
+        Update: {
+          city?: string;
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          state?: string | null;
+          tier?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "city_tiers_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       companies: {
         Row: {
           created_at: string;
@@ -1598,6 +1718,414 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "employees";
             referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      expense_categories: {
+        Row: {
+          active: boolean;
+          code: string;
+          company_id: string;
+          created_at: string;
+          id: string;
+          itc_eligible: boolean;
+          kind: string;
+          name: string;
+          requires_receipt: boolean;
+          tax_reviewed_on: string | null;
+          taxable: boolean;
+          travel: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          code: string;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          itc_eligible?: boolean;
+          kind?: string;
+          name: string;
+          requires_receipt?: boolean;
+          tax_reviewed_on?: string | null;
+          taxable?: boolean;
+          travel?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          code?: string;
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          itc_eligible?: boolean;
+          kind?: string;
+          name?: string;
+          requires_receipt?: boolean;
+          tax_reviewed_on?: string | null;
+          taxable?: boolean;
+          travel?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expense_categories_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      expense_claims: {
+        Row: {
+          advance_id: string | null;
+          approved_total: number | null;
+          approver_id: string | null;
+          company_id: string;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          employee_id: string;
+          finance_at: string | null;
+          finance_by: string | null;
+          finance_note: string | null;
+          id: string;
+          payroll_adjustment_id: string | null;
+          reimbursed_amount: number | null;
+          reimbursed_on: string | null;
+          reimbursed_via: string | null;
+          reimbursement_ref: string | null;
+          status: string;
+          submitted_at: string | null;
+          title: string;
+          total: number;
+          travel_request_id: string | null;
+          updated_at: string;
+          window_reopened_by: string | null;
+          window_reopened_reason: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          advance_id?: string | null;
+          approved_total?: number | null;
+          approver_id?: string | null;
+          company_id: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          employee_id: string;
+          finance_at?: string | null;
+          finance_by?: string | null;
+          finance_note?: string | null;
+          id?: string;
+          payroll_adjustment_id?: string | null;
+          reimbursed_amount?: number | null;
+          reimbursed_on?: string | null;
+          reimbursed_via?: string | null;
+          reimbursement_ref?: string | null;
+          status?: string;
+          submitted_at?: string | null;
+          title: string;
+          total?: number;
+          travel_request_id?: string | null;
+          updated_at?: string;
+          window_reopened_by?: string | null;
+          window_reopened_reason?: string | null;
+        };
+        Update: {
+          advance_id?: string | null;
+          approved_total?: number | null;
+          approver_id?: string | null;
+          company_id?: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          employee_id?: string;
+          finance_at?: string | null;
+          finance_by?: string | null;
+          finance_note?: string | null;
+          id?: string;
+          payroll_adjustment_id?: string | null;
+          reimbursed_amount?: number | null;
+          reimbursed_on?: string | null;
+          reimbursed_via?: string | null;
+          reimbursement_ref?: string | null;
+          status?: string;
+          submitted_at?: string | null;
+          title?: string;
+          total?: number;
+          travel_request_id?: string | null;
+          updated_at?: string;
+          window_reopened_by?: string | null;
+          window_reopened_reason?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expense_claims_advance_id_company_id_fkey";
+            columns: ["advance_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "advances";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "expense_claims_approver_id_company_id_fkey";
+            columns: ["approver_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "expense_claims_decided_by_fkey";
+            columns: ["decided_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expense_claims_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "expense_claims_finance_by_fkey";
+            columns: ["finance_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expense_claims_payroll_adjustment_id_fkey";
+            columns: ["payroll_adjustment_id"];
+            isOneToOne: false;
+            referencedRelation: "payroll_adjustments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expense_claims_travel_request_id_company_id_fkey";
+            columns: ["travel_request_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "travel_requests";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "expense_claims_window_reopened_by_fkey";
+            columns: ["window_reopened_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      expense_limits: {
+        Row: {
+          amount: number;
+          category_id: string;
+          city_tier: number | null;
+          company_id: string;
+          created_at: string;
+          grade: string | null;
+          id: string;
+          per: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          category_id: string;
+          city_tier?: number | null;
+          company_id: string;
+          created_at?: string;
+          grade?: string | null;
+          id?: string;
+          per: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          category_id?: string;
+          city_tier?: number | null;
+          company_id?: string;
+          created_at?: string;
+          grade?: string | null;
+          id?: string;
+          per?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expense_limits_category_id_company_id_fkey";
+            columns: ["category_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "expense_categories";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      expense_lines: {
+        Row: {
+          amount: number;
+          approved_amount: number | null;
+          category_id: string;
+          city: string | null;
+          city_tier: number;
+          claim_id: string;
+          company_gstin_on_bill: boolean;
+          company_id: string;
+          created_at: string;
+          description: string;
+          gst_amount: number | null;
+          id: string;
+          invoice_no: string | null;
+          justification: string | null;
+          km: number | null;
+          limit_amount: number | null;
+          live: boolean;
+          over_limit: boolean;
+          project_id: string | null;
+          receipt_hash: string | null;
+          receipt_path: string | null;
+          receipt_type: string | null;
+          spent_on: string;
+          units: number;
+          updated_at: string;
+          vehicle: string | null;
+          vendor_gstin: string | null;
+          vendor_name: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          approved_amount?: number | null;
+          category_id: string;
+          city?: string | null;
+          city_tier: number;
+          claim_id: string;
+          company_gstin_on_bill?: boolean;
+          company_id: string;
+          created_at?: string;
+          description: string;
+          gst_amount?: number | null;
+          id?: string;
+          invoice_no?: string | null;
+          justification?: string | null;
+          km?: number | null;
+          limit_amount?: number | null;
+          live?: boolean;
+          over_limit?: boolean;
+          project_id?: string | null;
+          receipt_hash?: string | null;
+          receipt_path?: string | null;
+          receipt_type?: string | null;
+          spent_on: string;
+          units?: number;
+          updated_at?: string;
+          vehicle?: string | null;
+          vendor_gstin?: string | null;
+          vendor_name?: string | null;
+        };
+        Update: {
+          amount?: number;
+          approved_amount?: number | null;
+          category_id?: string;
+          city?: string | null;
+          city_tier?: number;
+          claim_id?: string;
+          company_gstin_on_bill?: boolean;
+          company_id?: string;
+          created_at?: string;
+          description?: string;
+          gst_amount?: number | null;
+          id?: string;
+          invoice_no?: string | null;
+          justification?: string | null;
+          km?: number | null;
+          limit_amount?: number | null;
+          live?: boolean;
+          over_limit?: boolean;
+          project_id?: string | null;
+          receipt_hash?: string | null;
+          receipt_path?: string | null;
+          receipt_type?: string | null;
+          spent_on?: string;
+          units?: number;
+          updated_at?: string;
+          vehicle?: string | null;
+          vendor_gstin?: string | null;
+          vendor_name?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expense_lines_category_id_company_id_fkey";
+            columns: ["category_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "expense_categories";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "expense_lines_claim_id_company_id_fkey";
+            columns: ["claim_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "expense_claims";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "expense_lines_project_id_company_id_fkey";
+            columns: ["project_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      expense_settings: {
+        Row: {
+          claim_window_days: number;
+          company_gstins: NonNullable<Json>;
+          company_id: string;
+          created_at: string;
+          mileage_rates: NonNullable<Json>;
+          receipt_required_above: number;
+          require_finance_check: boolean;
+          trip_approval_required: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          claim_window_days?: number;
+          company_gstins?: NonNullable<Json>;
+          company_id: string;
+          created_at?: string;
+          mileage_rates?: NonNullable<Json>;
+          receipt_required_above?: number;
+          require_finance_check?: boolean;
+          trip_approval_required?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          claim_window_days?: number;
+          company_gstins?: NonNullable<Json>;
+          company_id?: string;
+          created_at?: string;
+          mileage_rates?: NonNullable<Json>;
+          receipt_required_above?: number;
+          require_finance_check?: boolean;
+          trip_approval_required?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expense_settings_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: true;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -4083,6 +4611,102 @@ export type Database = {
           },
         ];
       };
+      travel_requests: {
+        Row: {
+          advance_requested: number | null;
+          approver_id: string | null;
+          company_id: string;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          depart_on: string;
+          employee_id: string;
+          estimated_cost: number | null;
+          from_city: string;
+          id: string;
+          mode: string;
+          project_id: string | null;
+          purpose: string;
+          return_on: string;
+          status: string;
+          to_city: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          advance_requested?: number | null;
+          approver_id?: string | null;
+          company_id: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          depart_on: string;
+          employee_id: string;
+          estimated_cost?: number | null;
+          from_city: string;
+          id?: string;
+          mode: string;
+          project_id?: string | null;
+          purpose: string;
+          return_on: string;
+          status?: string;
+          to_city: string;
+          updated_at?: string;
+        };
+        Update: {
+          advance_requested?: number | null;
+          approver_id?: string | null;
+          company_id?: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          depart_on?: string;
+          employee_id?: string;
+          estimated_cost?: number | null;
+          from_city?: string;
+          id?: string;
+          mode?: string;
+          project_id?: string | null;
+          purpose?: string;
+          return_on?: string;
+          status?: string;
+          to_city?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "travel_requests_approver_id_company_id_fkey";
+            columns: ["approver_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "travel_requests_decided_by_fkey";
+            columns: ["decided_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "travel_requests_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "travel_requests_project_id_company_id_fkey";
+            columns: ["project_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
       work_weeks: {
         Row: {
           company_id: string;
@@ -4184,6 +4808,10 @@ export type Database = {
         };
         Returns: string;
       };
+      attach_expense_receipt: {
+        Args: { p_hash: string; p_line_id: string; p_path: string; p_type: string };
+        Returns: undefined;
+      };
       attach_onboarding_document: {
         Args: { p_storage_path: string; p_task_id: string; p_title: string };
         Returns: string;
@@ -4192,9 +4820,11 @@ export type Database = {
       can_read_company: { Args: { p_company_id: string }; Returns: boolean };
       can_see_project: { Args: { p_project: string }; Returns: boolean };
       cancel_asset_request: { Args: { p_request_id: string }; Returns: undefined };
+      cancel_expense_claim: { Args: { p_claim_id: string }; Returns: undefined };
       cancel_leave: { Args: { p_request: string }; Returns: undefined };
       cancel_onboarding: { Args: { p_case_id: string; p_reason: string }; Returns: undefined };
       cancel_payroll_adjustment: { Args: { p_adjustment: string }; Returns: undefined };
+      cancel_travel_request: { Args: { p_request_id: string }; Returns: undefined };
       commit_punch_import: {
         Args: {
           p_company: string;
@@ -4247,10 +4877,18 @@ export type Database = {
         Returns: undefined;
       };
       decide_asset_request: { Args: { p_approve: boolean; p_note?: string; p_request_id: string }; Returns: undefined };
+      decide_expense_claim: {
+        Args: { p_approve: boolean; p_claim_id: string; p_lines?: Json; p_note?: string };
+        Returns: undefined;
+      };
       decide_leave: { Args: { p_approve: boolean; p_note?: string; p_request: string }; Returns: undefined };
       decide_punch_request: { Args: { p_approve: boolean; p_note?: string; p_request: string }; Returns: undefined };
       decide_time_correction: { Args: { p_approve: boolean; p_note?: string; p_request: string }; Returns: undefined };
       decide_timesheet: { Args: { p_approve: boolean; p_note?: string; p_timesheet: string }; Returns: undefined };
+      decide_travel_request: {
+        Args: { p_approve: boolean; p_note?: string; p_request_id: string };
+        Returns: undefined;
+      };
       discard_timer: { Args: { p_company: string }; Returns: undefined };
       expected_minutes: {
         Args: { p_employee: string; p_from: string; p_to: string };
@@ -4259,7 +4897,16 @@ export type Database = {
           minutes: number;
         }[];
       };
+      expense_limit_for: {
+        Args: { p_category: string; p_grade: string; p_tier: number };
+        Returns: {
+          amount: number;
+          per: string;
+        }[];
+      };
+      expense_receipt_claimed: { Args: { p_company_id: string; p_hash: string }; Returns: boolean };
       export_employee_data: { Args: { p_employee: string }; Returns: Json };
+      finance_check_claim: { Args: { p_claim_id: string; p_note?: string }; Returns: undefined };
       get_invitation: {
         Args: { p_token: string };
         Returns: {
@@ -4301,6 +4948,10 @@ export type Database = {
           p_storage_path: string;
           p_title: string;
         };
+        Returns: string;
+      };
+      issue_travel_advance: {
+        Args: { p_amount: number; p_issued_on: string; p_reference?: string; p_request_id: string };
         Returns: string;
       };
       leave_balances: {
@@ -4423,6 +5074,12 @@ export type Database = {
         };
         Returns: string;
       };
+      reimburse_expense_claim: {
+        Args: { p_claim_id: string; p_month?: string; p_reference?: string; p_via: string };
+        Returns: number;
+      };
+      remove_expense_line: { Args: { p_line_id: string }; Returns: undefined };
+      reopen_claim_window: { Args: { p_claim_id: string; p_reason: string }; Returns: undefined };
       reopen_payroll_run: { Args: { p_reason: string; p_run: string }; Returns: undefined };
       report_attendance: {
         Args: { p_company: string; p_from: string; p_to: string };
@@ -4485,6 +5142,21 @@ export type Database = {
         Returns: string;
       };
       request_time_correction: { Args: { p_company: string; p_reason: string; p_week_start: string }; Returns: string };
+      request_travel: {
+        Args: {
+          p_advance_requested?: number;
+          p_company_id: string;
+          p_depart_on: string;
+          p_estimated_cost?: number;
+          p_from_city: string;
+          p_mode: string;
+          p_project_id?: string;
+          p_purpose: string;
+          p_return_on: string;
+          p_to_city: string;
+        };
+        Returns: string;
+      };
       reset_rate_limit: { Args: { p_key: string }; Returns: undefined };
       respond_asset_recovery: { Args: { p_recovery_id: string; p_response: string }; Returns: undefined };
       return_asset: {
@@ -4507,6 +5179,11 @@ export type Database = {
       rotate_device_secret: { Args: { p_device: string; p_secret_hash: string }; Returns: undefined };
       run_leave_accrual: { Args: { p_as_of?: string; p_company: string }; Returns: number };
       run_leave_year_end: { Args: { p_closing_year: number; p_company: string }; Returns: number };
+      save_expense_claim: {
+        Args: { p_claim_id: string; p_company_id: string; p_title: string; p_travel_request_id?: string };
+        Returns: string;
+      };
+      save_expense_line: { Args: { p_claim_id: string; p_line: Json; p_line_id: string }; Returns: string };
       save_onboarding_form: { Args: { p_payload: Json; p_task_id: string }; Returns: string };
       save_payroll_compute: { Args: { p_inputs_hash: string; p_items: Json; p_run: string }; Returns: number };
       save_salary_structure: {
@@ -4533,6 +5210,7 @@ export type Database = {
       start_onboarding: { Args: { p_employee_id: string; p_template_id?: string }; Returns: string };
       start_timer: { Args: { p_category?: string; p_company: string; p_task?: string }; Returns: undefined };
       stop_timer: { Args: { p_company: string; p_segments?: Json }; Returns: number };
+      submit_expense_claim: { Args: { p_claim_id: string }; Returns: undefined };
       submit_timesheet: { Args: { p_timesheet: string }; Returns: undefined };
       team_leave: {
         Args: { p_company: string; p_from: string; p_to: string };
@@ -4582,7 +5260,7 @@ export type Database = {
       leave_status: "submitted" | "approved" | "rejected" | "cancelled";
       member_role: "admin" | "manager" | "member";
       membership_status: "invited" | "active" | "inactive" | "pre_joining";
-      payroll_line_side: "earning" | "deduction" | "employer";
+      payroll_line_side: "earning" | "deduction" | "employer" | "reimbursement";
       payroll_run_kind: "regular" | "off_cycle";
       payroll_run_status: "draft" | "computed" | "reviewed" | "approved" | "paid" | "locked";
       project_status: "active" | "on_hold" | "closed";
@@ -4719,7 +5397,7 @@ export const Constants = {
       leave_status: ["submitted", "approved", "rejected", "cancelled"],
       member_role: ["admin", "manager", "member"],
       membership_status: ["invited", "active", "inactive", "pre_joining"],
-      payroll_line_side: ["earning", "deduction", "employer"],
+      payroll_line_side: ["earning", "deduction", "employer", "reimbursement"],
       payroll_run_kind: ["regular", "off_cycle"],
       payroll_run_status: ["draft", "computed", "reviewed", "approved", "paid", "locked"],
       project_status: ["active", "on_hold", "closed"],

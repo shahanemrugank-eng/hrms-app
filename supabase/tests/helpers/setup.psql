@@ -434,6 +434,28 @@ begin
 end;
 $$;
 
+create or replace function tests.seed_10() returns void
+language plpgsql security definer set search_path = '' as $$
+declare b uuid := tests.id('b'); e uuid := tests.id('e_b_member'); trip uuid; claim uuid;
+begin
+  insert into public.travel_requests (company_id, employee_id, purpose, from_city, to_city, depart_on, return_on, mode,
+                                      advance_requested, status, approver_id)
+  values (b, e, 'Customer visit', 'Pune', 'Delhi', '2026-11-02', '2026-11-04', 'air', 10000, 'approved', tests.id('m_b_admin'))
+  returning id into trip;
+  insert into tests.ids values ('trip_b', trip);
+  insert into public.advances (company_id, employee_id, travel_request_id, amount, issued_on)
+  values (b, e, trip, 10000, '2026-10-30');
+  insert into public.expense_claims (company_id, employee_id, travel_request_id, title, status, total, approver_id, submitted_at)
+  values (b, e, trip, 'Delhi customer visit', 'submitted', 3500, tests.id('m_b_admin'), now())
+  returning id into claim;
+  insert into tests.ids values ('claim_b', claim);
+  insert into public.expense_lines (company_id, claim_id, spent_on, category_id, description, city, city_tier, amount,
+                                    receipt_path, receipt_hash, receipt_type)
+  values (b, claim, '2026-11-03', (select id from public.expense_categories where company_id = b and code = 'hotel'),
+          'Hotel, one night', 'Delhi', 1, 3500, b || '/' || e || '/r.pdf', repeat('b', 64), 'application/pdf');
+end;
+$$;
+
 grant execute on all functions in schema tests to authenticated, anon;
 
 select tests.seed();
@@ -445,3 +467,4 @@ select tests.seed_05b();
 select tests.seed_06();
 select tests.seed_08();
 select tests.seed_09();
+select tests.seed_10();

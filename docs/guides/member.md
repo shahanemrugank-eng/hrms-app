@@ -34,6 +34,12 @@
 Ask for equipment there too; your approver decides and an admin hands it over. If HR proposes a recovery for
 damage or loss, you see it there and can respond before they decide.
 
+## Travel and expenses
+
+In **Travel and expenses**, request a trip (and an advance, if you need one) before you go. Afterwards start a
+claim, add each expense and attach its receipt, then submit it. Distance and daily allowances are worked out for
+you; anything above the policy limit needs a reason. Approved claims are usually paid with your salary.
+
 ## Your data
 
 - Your manager sees your leave, time and attendance; only HR admins see salary, PAN and bank details.

@@ -229,14 +229,16 @@ export function RunItems({ rows }: { rows: ItemRow[] }) {
                   <TableRow>
                     <TableCell colSpan={7} className="bg-muted/30">
                       <div className="grid gap-4 py-2 text-sm sm:grid-cols-3">
-                        {(["earning", "deduction", "employer"] as const).map((side) => (
+                        {(["earning", "deduction", "employer", "reimbursement"] as const).map((side) => (
                           <div key={side}>
                             <p className="mb-1 font-medium">
                               {side === "earning"
                                 ? "Earnings"
                                 : side === "deduction"
                                   ? "Deductions"
-                                  : "Employer contributions"}
+                                  : side === "employer"
+                                    ? "Employer contributions"
+                                    : "Reimbursements (in net pay, not salary)"}
                             </p>
                             <dl className="grid grid-cols-[1fr_auto] gap-x-4">
                               {r.lines

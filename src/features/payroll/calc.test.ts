@@ -56,3 +56,30 @@ describe("rules around the cases", () => {
     expect(() => calculate({ ...WORKED_CASES[0]!.input, basisDays: 0 }, RULES)).toThrow();
   });
 });
+
+describe("expense reimbursements (module 10)", () => {
+  it("are paid with net pay, to the paisa, without touching gross, wages, PF, ESI or PT", () => {
+    for (const c of WORKED_CASES) {
+      const base = calculate(c.input, c.rules ?? RULES);
+      const withClaim = calculate(
+        {
+          ...c.input,
+          adjustments: [
+            ...c.input.adjustments,
+            { label: "Reimbursement: Pune audit", side: "reimbursement", amount: "16797.50", countsAsWage: false },
+          ],
+        },
+        c.rules ?? RULES,
+      );
+      expect(withClaim.gross.toString()).toBe(base.gross.toString());
+      expect(withClaim.wages.toString()).toBe(base.wages.toString());
+      expect(withClaim.deductions.toString()).toBe(base.deductions.toString());
+      expect(withClaim.employerCost.toString()).toBe(base.employerCost.toString());
+      expect(withClaim.net.minus(base.net).toFixed(2)).toBe("16797.50");
+      expect(withClaim.reimbursements.toFixed(2)).toBe("16797.50");
+      expect(withClaim.lines.filter((l) => l.side === "reimbursement").map((l) => l.label)).toEqual([
+        "Reimbursement: Pune audit",
+      ]);
+    }
+  });
+});

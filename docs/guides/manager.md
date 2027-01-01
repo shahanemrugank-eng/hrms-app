@@ -26,6 +26,11 @@ week, and overdue tasks.
 Asset requests from your team arrive in **Approvals**. **My assets** also lists what your team members hold
 (without cost).
 
+## Travel and expenses
+
+Trip requests and expense claims from your team arrive in **Approvals**. Open a claim to see each expense, its
+limit and receipt; lower an amount to approve part of it (say why), or reject it with a note.
+
 ## Reports
 
 - **Reports** gives time by project and person, estimate against actual (projects you own), attendance and absences,

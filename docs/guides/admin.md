@@ -46,6 +46,16 @@ requests nobody has decided for more than three days.
   settings**). Then, in **Assets → Recoveries**, recover it through a payroll month, leave it for the final
   settlement, or waive it. Payroll approval refuses a month where deductions exceed half of someone's wages.
 
+## Travel and expenses
+
+- **Settings → Expense policy** holds the claim window, the receipt threshold, mileage rates, company GSTINs and
+  limits by category, grade and city tier (the most specific limit applies). Ask your accountant to confirm each
+  category's "taxable" and "GST credit" flags, then press **Save as confirmed**.
+- **Expense claims** lists open claims. With the finance check on, an admin other than the approver checks each
+  approved claim. **Reimburse** adds it to a payroll month as a reimbursement (in net pay, not salary) or records a
+  bank transfer. A trip's advance is set off first; if the advance was larger, the difference is recovered.
+- Pay requested advances there too. Download the claims register and the GST register for your accountant.
+
 ## Reports and audit
 
 - Reports covers time, estimates, attendance, leave balances and the payroll register. Every CSV download is

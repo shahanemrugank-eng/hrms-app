@@ -16,6 +16,12 @@ export const BUCKETS = {
     maxBytes: 10 * 1024 * 1024,
     types: ["application/pdf", "image/png", "image/jpeg"],
   },
+  // Expense receipts (module 10): the path is kept on the expense line; access follows the line.
+  receipts: {
+    id: "expense-receipts",
+    maxBytes: 10 * 1024 * 1024,
+    types: ["application/pdf", "image/png", "image/jpeg"],
+  },
   photos: { id: "employee-photos", maxBytes: 2 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp"] },
   // Must match task_attachments.content_type in the database.
   tasks: {

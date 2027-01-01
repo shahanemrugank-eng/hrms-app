@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { requireCompanyPage } from "@/lib/auth/session";
 import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 
 import { formatMinutes } from "@/features/time/duration";
 
-import { AssetApprovals, LeaveApprovals, TimeApprovals } from "./leave-approvals";
+import { AssetApprovals, LeaveApprovals, TimeApprovals, TripApprovals } from "./leave-approvals";
 
 export const metadata: Metadata = { title: "Approvals" };
 
@@ -48,19 +50,44 @@ export default async function ApprovalsPage() {
     .eq("company_id", company.id)
     .eq("status", "pending")
     .order("created_at");
+  let tripQuery = supabase
+    .from("travel_requests")
+    .select(
+      "id, employee_id, purpose, from_city, to_city, depart_on, return_on, advance_requested, approver_id, created_at",
+    )
+    .eq("company_id", company.id)
+    .eq("status", "submitted")
+    .order("created_at");
+  let claimQuery = supabase
+    .from("expense_claims")
+    .select("id, employee_id, title, total, approver_id, submitted_at")
+    .eq("company_id", company.id)
+    .eq("status", "submitted")
+    .order("submitted_at");
   if (company.role !== "admin" && me) {
+    tripQuery = tripQuery.eq("approver_id", me.id);
+    claimQuery = claimQuery.eq("approver_id", me.id);
     assetQuery = assetQuery.eq("approver_id", me.id);
     sheetQuery = sheetQuery.eq("approver_id", me.id);
     corrQuery = corrQuery.eq("approver_id", me.id);
   }
-  const [{ data: requests }, { data: people }, { data: sheets }, { data: corrections }, { data: assetRequests }] =
-    await Promise.all([
-      query,
-      supabase.rpc("company_directory", { p_company_id: company.id }),
-      sheetQuery,
-      corrQuery,
-      assetQuery,
-    ]);
+  const [
+    { data: requests },
+    { data: people },
+    { data: sheets },
+    { data: corrections },
+    { data: assetRequests },
+    { data: trips },
+    { data: claims },
+  ] = await Promise.all([
+    query,
+    supabase.rpc("company_directory", { p_company_id: company.id }),
+    sheetQuery,
+    corrQuery,
+    assetQuery,
+    tripQuery,
+    claimQuery,
+  ]);
   const sheetIds = (sheets ?? []).map((s) => s.id);
   const { data: sheetEntries } = sheetIds.length
     ? await supabase.from("time_entries").select("timesheet_id, minutes").in("timesheet_id", sheetIds)
@@ -126,6 +153,21 @@ export default async function ApprovalsPage() {
       submitted: formatDateTime(new Date(r.created_at), company.timezone),
     }));
 
+  const tripItems = (trips ?? [])
+    .filter((t) => notMine(t.employee_id))
+    .map((t) => ({
+      id: t.id,
+      kind: "Trip",
+      requester: who(t.employee_id),
+      summary: `${t.from_city} to ${t.to_city} · ${formatDate(t.depart_on)} – ${formatDate(t.return_on)}${
+        t.advance_requested ? ` · advance ${formatINR(t.advance_requested)}` : ""
+      }`,
+      detail: t.purpose,
+      context: ctx(t.approver_id),
+      submitted: formatDateTime(new Date(t.created_at), company.timezone),
+    }));
+  const claimItems = (claims ?? []).filter((c) => notMine(c.employee_id));
+
   return (
     <>
       <PageHeader title="Approvals" description="Requests waiting for your decision." />
@@ -138,6 +180,33 @@ export default async function ApprovalsPage() {
           <h2 className="text-lg font-semibold">Time</h2>
           <TimeApprovals companyId={company.id} items={timeItems} readOnly={company.supportMode} />
         </section>
+        {tripItems.length ? (
+          <section className="grid gap-3">
+            <h2 className="text-lg font-semibold">Trips</h2>
+            <TripApprovals companyId={company.id} items={tripItems} readOnly={company.supportMode} />
+          </section>
+        ) : null}
+        {claimItems.length ? (
+          <section className="grid gap-3">
+            <h2 className="text-lg font-semibold">Expense claims</h2>
+            <ul className="grid gap-2">
+              {claimItems.map((c) => (
+                <li
+                  key={c.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm"
+                >
+                  <span>
+                    <span className="font-medium">{who(c.employee_id)}</span> · {c.title} · {formatINR(c.total)}
+                    <span className="block text-xs text-muted-foreground">{ctx(c.approver_id)}</span>
+                  </span>
+                  <Link href={`/expenses/claims/${c.id}`} className="font-medium underline-offset-4 hover:underline">
+                    Review
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         {assetItems.length ? (
           <section className="grid gap-3">
             <h2 className="text-lg font-semibold">Assets</h2>

@@ -28,6 +28,7 @@ import {
   Timer,
   UserPlus,
   Laptop,
+  Briefcase,
   Users,
   Wallet,
   type LucideIcon,
@@ -65,6 +66,7 @@ const icons: Record<NavIcon, LucideIcon> = {
   clipboard: ClipboardCheck,
   userPlus: UserPlus,
   laptop: Laptop,
+  briefcase: Briefcase,
 };
 
 export interface NavSection {

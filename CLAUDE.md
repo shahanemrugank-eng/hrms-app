@@ -185,6 +185,16 @@ docs/modules/             module specs
   `asset_assignments` and `asset_recoveries where decision = 'recover' and settle_in = 'final_settlement'`.
 - Payroll approval refuses deductions above half of wages; anything that adds deductions relies on that check.
 
+## Travel and expense (module 10) — reuse, don't reinvent
+
+- Claims and lines change only through SQL functions (`save_expense_claim`, `save_expense_line`, `submit_expense_claim`,
+  `decide_expense_claim`, `finance_check_claim`, `reimburse_expense_claim`, ...). Limits, mileage (km × rate), per diem,
+  the claim window and duplicate receipts/invoices (`expense_lines_receipt_once`, `_invoice_once`) are checked there.
+- `expense_limit_for(category, grade, tier)`: most specific wins. `private.city_tier_of(company, city)`: unknown = 3.
+- Payroll side `reimbursement`: not wages, not gross, to the paisa, added to net (`calc.ts`). Anything else the company
+  pays back (not salary) should use it.
+- Exit (11) reads `advances where status = 'open'` and claims not yet `reimbursed`/`rejected`/`cancelled`.
+
 ## Commands
 
 `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:db` · `pnpm test:e2e` · `pnpm db:reset` · `pnpm db:new <name>` · `pnpm db:types` · `pnpm attendance:simulate`
