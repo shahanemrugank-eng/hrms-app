@@ -481,7 +481,7 @@ begin
     where id = p_request_id;
   end if;
   perform private.notify(v_asset.company_id, private.employee_user(p_employee_id), 'assets.assigned',
-    v_asset.name || ' (' || v_asset.tag || ') was handed over to you. Please confirm you received it.', '/assets');
+    v_asset.name || ' (' || v_asset.tag || ') was handed over to you. Please confirm you received it.', '/my-assets');
   return v_id;
 end;
 $$;
@@ -716,7 +716,7 @@ begin
       decision_note = nullif(trim(p_note), '')
   where id = v_req.id;
   perform private.notify(v_req.company_id, private.employee_user(v_req.employee_id), 'assets.request_decided',
-    'Your asset request was ' || case when p_approve then 'approved' else 'rejected' end, '/assets');
+    'Your asset request was ' || case when p_approve then 'approved' else 'rejected' end, '/my-assets');
 end;
 $$;
 
@@ -783,7 +783,7 @@ begin
   returning id into v_id;
   select tag into v_tag from public.assets where id = v_a.asset_id;
   perform private.notify(v_a.company_id, private.employee_user(v_a.employee_id), 'assets.recovery_proposed',
-    'The company proposes to recover an amount for asset ' || v_tag || '. You can respond before it decides.', '/assets');
+    'The company proposes to recover an amount for asset ' || v_tag || '. You can respond before it decides.', '/my-assets');
   return v_id;
 end;
 $$;
@@ -857,8 +857,8 @@ begin
       payroll_adjustment_id = v_adj
   where id = v_r.id;
   perform private.notify(v_r.company_id, private.employee_user(v_r.employee_id), 'assets.recovery_decided',
-    case when p_decision = 'recover' then 'An asset recovery was decided; it will be deducted from your pay'
-         else 'The proposed asset recovery was waived' end, '/assets');
+    case when p_decision = 'recover' then 'An asset recovery was decided: see My assets for how it will be settled'
+         else 'The proposed asset recovery was waived' end, '/my-assets');
 end;
 $$;
 
@@ -978,7 +978,7 @@ begin
     select company_id, count(*) as n from due group by company_id
   loop
     perform private.notify(r.company_id, m.user_id, 'assets.warranty',
-      r.n || ' asset warrant' || case when r.n = 1 then 'y ends' else 'ies end' end || ' soon', '/assets/register?warranty=soon')
+      r.n || ' asset warrant' || case when r.n = 1 then 'y ends' else 'ies end' end || ' soon', '/assets')
     from public.memberships m where m.company_id = r.company_id and m.role = 'admin' and m.status = 'active';
   end loop;
 
