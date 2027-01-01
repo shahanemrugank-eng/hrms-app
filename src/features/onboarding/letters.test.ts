@@ -45,6 +45,7 @@ const facts = (
     { name: "Earned leave", annual_quota: 18 },
     { name: "Unpaid", annual_quota: 0 },
   ],
+  exit: null,
   letter: { reference: "APT/E009/20261230-1", date: "2026-12-30" },
 });
 

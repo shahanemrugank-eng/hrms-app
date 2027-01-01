@@ -456,6 +456,35 @@ begin
 end;
 $$;
 
+-- Module 11: exit. Company B: an old, closed separation for e_b_member (dated 2020 so the final-month lock touches
+-- no other test's data), with a task, an interview, a paid settlement with an item and a line, the lock, a
+-- retention hold and an erasure log row.
+create or replace function tests.seed_11() returns void
+language plpgsql security definer set search_path = '' as $$
+declare b uuid := tests.id('b'); e uuid := tests.id('e_b_member'); sep uuid; st uuid;
+begin
+  insert into public.separations (company_id, employee_id, type, submitted_on, reason_category, notice_days, requested_last_day,
+                                  approved_last_day, notice_shortfall_days, status, cleared_at, exited_at, closed_at)
+  values (b, e, 'resignation', '2020-01-01', 'personal', 30, '2020-01-31', '2020-01-31', 0, 'closed', now(), now(), now())
+  returning id into sep;
+  insert into tests.ids values ('sep_b', sep);
+  insert into public.exit_tasks (company_id, separation_id, employee_id, title, owner, required, due_on, status, done_at)
+  values (b, sep, e, 'Hand over work', 'manager', true, '2020-01-28', 'done', now());
+  insert into public.exit_interviews (company_id, separation_id, answers, conducted_on) values (b, sep, '{"would_return": "yes"}', '2020-01-30');
+  insert into public.fnf_statements (company_id, separation_id, employee_id, status, last_day, final_month, wages_due_date,
+                                     other_due_date, net, paid_on, payment_reference, salary_included)
+  values (b, sep, e, 'paid', '2020-01-31', '2020-01-01', '2020-02-04', '2020-03-01', 1000, '2020-02-03', 'UTR0001', true)
+  returning id into st;
+  insert into tests.ids values ('fnf_b', st);
+  insert into public.fnf_items (company_id, statement_id, label, side, amount, reason) values (b, st, 'Bonus', 'earning', 1000, 'Annual bonus');
+  insert into public.fnf_lines (company_id, statement_id, code, label, side, amount, sort) values (b, st, 'BONUS', 'Bonus', 'earning', 1000, 1);
+  insert into public.employee_payroll_locks (employee_id, company_id, locked_through, statement_id) values (e, b, '2020-01-31', st);
+  insert into public.retention_holds (company_id, employee_id, exit_date, erase_after, optional_erase_after, reason)
+  values (b, e, '2020-01-31', '2028-01-31', '2021-01-31', 'Statutory records');
+  insert into public.erasure_log (company_id, employee_id, items) values (b, e, '{"nominees": 0}');
+end;
+$$;
+
 grant execute on all functions in schema tests to authenticated, anon;
 
 select tests.seed();
@@ -468,3 +497,4 @@ select tests.seed_06();
 select tests.seed_08();
 select tests.seed_09();
 select tests.seed_10();
+select tests.seed_11();

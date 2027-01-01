@@ -40,6 +40,14 @@ In **Travel and expenses**, request a trip (and an advance, if you need one) bef
 claim, add each expense and attach its receipt, then submit it. Distance and daily allowances are worked out for
 you; anything above the policy limit needs a reason. Approved claims are usually paid with your salary.
 
+## Leaving the company
+
+In **Resignation**, choose your proposed last working day and a reason, and send it. It goes to your manager, and
+you can withdraw it until they accept it. After that you see your exit checklist (handover, returning your
+laptop and ID card), and later your full and final settlement once HR approves it. Wages are due within two
+working days of your last day. You can no longer sign in after your last day, so download what you need before
+then. Your relieving letter comes from HR.
+
 ## Your data
 
 - Your manager sees your leave, time and attendance; only HR admins see salary, PAN and bank details.

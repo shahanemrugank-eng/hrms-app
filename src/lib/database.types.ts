@@ -469,6 +469,7 @@ export type Database = {
           respond_by: string;
           response_at: string | null;
           settle_in: string | null;
+          settled_in_fnf: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -493,6 +494,7 @@ export type Database = {
           respond_by: string;
           response_at?: string | null;
           settle_in?: string | null;
+          settled_in_fnf?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -516,6 +518,7 @@ export type Database = {
           respond_by?: string;
           response_at?: string | null;
           settle_in?: string | null;
+          settled_in_fnf?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -552,6 +555,13 @@ export type Database = {
             columns: ["payroll_adjustment_id"];
             isOneToOne: false;
             referencedRelation: "payroll_adjustments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "asset_recoveries_settled_in_fnf_fkey";
+            columns: ["settled_in_fnf"];
+            isOneToOne: false;
+            referencedRelation: "fnf_statements";
             referencedColumns: ["id"];
           },
         ];
@@ -1437,6 +1447,56 @@ export type Database = {
           },
         ];
       };
+      employee_payroll_locks: {
+        Row: {
+          company_id: string;
+          employee_id: string;
+          locked_at: string;
+          locked_by: string | null;
+          locked_through: string;
+          statement_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          employee_id: string;
+          locked_at?: string;
+          locked_by?: string | null;
+          locked_through: string;
+          statement_id: string;
+        };
+        Update: {
+          company_id?: string;
+          employee_id?: string;
+          locked_at?: string;
+          locked_by?: string | null;
+          locked_through?: string;
+          statement_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "employee_payroll_locks_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "employee_payroll_locks_locked_by_fkey";
+            columns: ["locked_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "employee_payroll_locks_statement_id_company_id_fkey";
+            columns: ["statement_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "fnf_statements";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
       employee_private: {
         Row: {
           aadhaar_last4: string | null;
@@ -1675,6 +1735,49 @@ export type Database = {
           },
         ];
       };
+      erasure_log: {
+        Row: {
+          company_id: string;
+          employee_id: string;
+          erased_at: string;
+          erased_by: string | null;
+          id: string;
+          items: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          employee_id: string;
+          erased_at?: string;
+          erased_by?: string | null;
+          id?: string;
+          items: NonNullable<Json>;
+        };
+        Update: {
+          company_id?: string;
+          employee_id?: string;
+          erased_at?: string;
+          erased_by?: string | null;
+          id?: string;
+          items?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "erasure_log_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "erasure_log_erased_by_fkey";
+            columns: ["erased_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       esi_coverage: {
         Row: {
           company_id: string;
@@ -1718,6 +1821,247 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "employees";
             referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      exit_interviews: {
+        Row: {
+          answers: NonNullable<Json>;
+          company_id: string;
+          conducted_by: string | null;
+          conducted_on: string;
+          created_at: string;
+          id: string;
+          separation_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answers: NonNullable<Json>;
+          company_id: string;
+          conducted_by?: string | null;
+          conducted_on: string;
+          created_at?: string;
+          id?: string;
+          separation_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          answers?: NonNullable<Json>;
+          company_id?: string;
+          conducted_by?: string | null;
+          conducted_on?: string;
+          created_at?: string;
+          id?: string;
+          separation_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exit_interviews_conducted_by_fkey";
+            columns: ["conducted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "exit_interviews_separation_id_company_id_fkey";
+            columns: ["separation_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "separations";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      exit_settings: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          default_notice_days: number;
+          encashment_divisor: number;
+          gratuity_round_half_year: boolean;
+          optional_erase_after_months: number;
+          retention_years: number;
+          shortfall_basis: string;
+          updated_at: string;
+          withhold_relieving_letter: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          default_notice_days?: number;
+          encashment_divisor?: number;
+          gratuity_round_half_year?: boolean;
+          optional_erase_after_months?: number;
+          retention_years?: number;
+          shortfall_basis?: string;
+          updated_at?: string;
+          withhold_relieving_letter?: boolean;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          default_notice_days?: number;
+          encashment_divisor?: number;
+          gratuity_round_half_year?: boolean;
+          optional_erase_after_months?: number;
+          retention_years?: number;
+          shortfall_basis?: string;
+          updated_at?: string;
+          withhold_relieving_letter?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exit_settings_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: true;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      exit_tasks: {
+        Row: {
+          auto: string | null;
+          blocker: string | null;
+          company_id: string;
+          created_at: string;
+          done_at: string | null;
+          done_by: string | null;
+          due_on: string;
+          employee_id: string;
+          id: string;
+          note: string | null;
+          owner: string;
+          required: boolean;
+          separation_id: string;
+          sort: number;
+          status: string;
+          template_item_id: string | null;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auto?: string | null;
+          blocker?: string | null;
+          company_id: string;
+          created_at?: string;
+          done_at?: string | null;
+          done_by?: string | null;
+          due_on: string;
+          employee_id: string;
+          id?: string;
+          note?: string | null;
+          owner: string;
+          required: boolean;
+          separation_id: string;
+          sort?: number;
+          status?: string;
+          template_item_id?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          auto?: string | null;
+          blocker?: string | null;
+          company_id?: string;
+          created_at?: string;
+          done_at?: string | null;
+          done_by?: string | null;
+          due_on?: string;
+          employee_id?: string;
+          id?: string;
+          note?: string | null;
+          owner?: string;
+          required?: boolean;
+          separation_id?: string;
+          sort?: number;
+          status?: string;
+          template_item_id?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exit_tasks_done_by_fkey";
+            columns: ["done_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "exit_tasks_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "exit_tasks_separation_id_company_id_fkey";
+            columns: ["separation_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "separations";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "exit_tasks_template_item_id_fkey";
+            columns: ["template_item_id"];
+            isOneToOne: false;
+            referencedRelation: "exit_template_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      exit_template_items: {
+        Row: {
+          active: boolean;
+          auto: string | null;
+          company_id: string;
+          created_at: string;
+          due_offset_days: number;
+          id: string;
+          owner: string;
+          required: boolean;
+          sort: number;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          auto?: string | null;
+          company_id: string;
+          created_at?: string;
+          due_offset_days?: number;
+          id?: string;
+          owner: string;
+          required?: boolean;
+          sort?: number;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          auto?: string | null;
+          company_id?: string;
+          created_at?: string;
+          due_offset_days?: number;
+          id?: string;
+          owner?: string;
+          required?: boolean;
+          sort?: number;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exit_template_items_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -2126,6 +2470,242 @@ export type Database = {
             isOneToOne: true;
             referencedRelation: "companies";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      fnf_items: {
+        Row: {
+          amount: number;
+          cancelled_at: string | null;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          label: string;
+          reason: string;
+          side: string;
+          statement_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          cancelled_at?: string | null;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          label: string;
+          reason: string;
+          side: string;
+          statement_id: string;
+        };
+        Update: {
+          amount?: number;
+          cancelled_at?: string | null;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          label?: string;
+          reason?: string;
+          side?: string;
+          statement_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fnf_items_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fnf_items_statement_id_company_id_fkey";
+            columns: ["statement_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "fnf_statements";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      fnf_lines: {
+        Row: {
+          amount: number;
+          basis: string | null;
+          code: string;
+          company_id: string;
+          id: string;
+          label: string;
+          side: string;
+          sort: number;
+          statement_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          basis?: string | null;
+          code: string;
+          company_id: string;
+          id?: string;
+          label: string;
+          side: string;
+          sort: number;
+          statement_id: string;
+        };
+        Update: {
+          amount?: number;
+          basis?: string | null;
+          code?: string;
+          company_id?: string;
+          id?: string;
+          label?: string;
+          side?: string;
+          sort?: number;
+          statement_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fnf_lines_statement_id_company_id_fkey";
+            columns: ["statement_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "fnf_statements";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      fnf_statements: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          company_id: string;
+          computed_at: string | null;
+          computed_by: string | null;
+          created_at: string;
+          employee_id: string;
+          final_month: string;
+          gross_earnings: number | null;
+          id: string;
+          inputs_hash: string | null;
+          last_day: string;
+          net: number | null;
+          other_due_date: string;
+          paid_on: string | null;
+          payment_reference: string | null;
+          recover_separately: number | null;
+          reimbursements: number | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          salary_included: boolean | null;
+          separation_id: string;
+          snapshot: Json | null;
+          status: string;
+          tds: number;
+          total_deductions: number | null;
+          updated_at: string;
+          wages_due_date: string;
+          wages_paid_on: string | null;
+          wages_reference: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          company_id: string;
+          computed_at?: string | null;
+          computed_by?: string | null;
+          created_at?: string;
+          employee_id: string;
+          final_month: string;
+          gross_earnings?: number | null;
+          id?: string;
+          inputs_hash?: string | null;
+          last_day: string;
+          net?: number | null;
+          other_due_date: string;
+          paid_on?: string | null;
+          payment_reference?: string | null;
+          recover_separately?: number | null;
+          reimbursements?: number | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          salary_included?: boolean | null;
+          separation_id: string;
+          snapshot?: Json | null;
+          status?: string;
+          tds?: number;
+          total_deductions?: number | null;
+          updated_at?: string;
+          wages_due_date: string;
+          wages_paid_on?: string | null;
+          wages_reference?: string | null;
+        };
+        Update: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          company_id?: string;
+          computed_at?: string | null;
+          computed_by?: string | null;
+          created_at?: string;
+          employee_id?: string;
+          final_month?: string;
+          gross_earnings?: number | null;
+          id?: string;
+          inputs_hash?: string | null;
+          last_day?: string;
+          net?: number | null;
+          other_due_date?: string;
+          paid_on?: string | null;
+          payment_reference?: string | null;
+          recover_separately?: number | null;
+          reimbursements?: number | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          salary_included?: boolean | null;
+          separation_id?: string;
+          snapshot?: Json | null;
+          status?: string;
+          tds?: number;
+          total_deductions?: number | null;
+          updated_at?: string;
+          wages_due_date?: string;
+          wages_paid_on?: string | null;
+          wages_reference?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fnf_statements_approved_by_company_id_fkey";
+            columns: ["approved_by", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "fnf_statements_computed_by_company_id_fkey";
+            columns: ["computed_by", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "fnf_statements_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "fnf_statements_reviewed_by_company_id_fkey";
+            columns: ["reviewed_by", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "fnf_statements_separation_id_company_id_fkey";
+            columns: ["separation_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "separations";
+            referencedColumns: ["id", "company_id"];
           },
         ];
       };
@@ -2573,6 +3153,7 @@ export type Database = {
           company_id: string;
           count_non_working_days: boolean;
           created_at: string;
+          encash_on_exit: boolean;
           id: string;
           name: string;
           paid: boolean;
@@ -2590,6 +3171,7 @@ export type Database = {
           company_id: string;
           count_non_working_days?: boolean;
           created_at?: string;
+          encash_on_exit?: boolean;
           id?: string;
           name: string;
           paid?: boolean;
@@ -2606,6 +3188,7 @@ export type Database = {
           company_id?: string;
           count_non_working_days?: boolean;
           created_at?: string;
+          encash_on_exit?: boolean;
           id?: string;
           name?: string;
           paid?: boolean;
@@ -3180,6 +3763,7 @@ export type Database = {
           month: string;
           paid_in_run: string | null;
           reason: string;
+          settled_in_fnf: string | null;
           side: string;
         };
         ComputedFields: never;
@@ -3197,6 +3781,7 @@ export type Database = {
           month: string;
           paid_in_run?: string | null;
           reason: string;
+          settled_in_fnf?: string | null;
           side: string;
         };
         Update: {
@@ -3213,6 +3798,7 @@ export type Database = {
           month?: string;
           paid_in_run?: string | null;
           reason?: string;
+          settled_in_fnf?: string | null;
           side?: string;
         };
         Relationships: [
@@ -3243,6 +3829,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "payroll_runs";
             referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "payroll_adjustments_settled_in_fnf_fkey";
+            columns: ["settled_in_fnf"];
+            isOneToOne: false;
+            referencedRelation: "fnf_statements";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -3935,6 +4528,54 @@ export type Database = {
           },
         ];
       };
+      retention_holds: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          employee_id: string;
+          erase_after: string;
+          exit_date: string;
+          id: string;
+          optional_erase_after: string;
+          optional_erased_at: string | null;
+          reason: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          employee_id: string;
+          erase_after: string;
+          exit_date: string;
+          id?: string;
+          optional_erase_after: string;
+          optional_erased_at?: string | null;
+          reason: string;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          employee_id?: string;
+          erase_after?: string;
+          exit_date?: string;
+          id?: string;
+          optional_erase_after?: string;
+          optional_erased_at?: string | null;
+          reason?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "retention_holds_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
       salary_components: {
         Row: {
           active: boolean;
@@ -4047,6 +4688,146 @@ export type Database = {
           {
             foreignKeyName: "salary_structures_employee_id_company_id_fkey";
             columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
+      separations: {
+        Row: {
+          approved_last_day: string | null;
+          approver_id: string | null;
+          cancel_reason: string | null;
+          cleared_at: string | null;
+          cleared_by: string | null;
+          closed_at: string | null;
+          company_id: string;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          employee_id: string;
+          epf_exit_reason: string | null;
+          exited_at: string | null;
+          id: string;
+          initiated_by: string | null;
+          notice_days: number;
+          notice_shortfall_days: number | null;
+          reason_category: string;
+          reason_text: string | null;
+          rehire_eligible: boolean | null;
+          replacement_manager_id: string | null;
+          requested_last_day: string;
+          shortfall_action: string | null;
+          shortfall_note: string | null;
+          status: string;
+          submitted_on: string;
+          type: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved_last_day?: string | null;
+          approver_id?: string | null;
+          cancel_reason?: string | null;
+          cleared_at?: string | null;
+          cleared_by?: string | null;
+          closed_at?: string | null;
+          company_id: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          employee_id: string;
+          epf_exit_reason?: string | null;
+          exited_at?: string | null;
+          id?: string;
+          initiated_by?: string | null;
+          notice_days: number;
+          notice_shortfall_days?: number | null;
+          reason_category: string;
+          reason_text?: string | null;
+          rehire_eligible?: boolean | null;
+          replacement_manager_id?: string | null;
+          requested_last_day: string;
+          shortfall_action?: string | null;
+          shortfall_note?: string | null;
+          status?: string;
+          submitted_on: string;
+          type: string;
+          updated_at?: string;
+        };
+        Update: {
+          approved_last_day?: string | null;
+          approver_id?: string | null;
+          cancel_reason?: string | null;
+          cleared_at?: string | null;
+          cleared_by?: string | null;
+          closed_at?: string | null;
+          company_id?: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          employee_id?: string;
+          epf_exit_reason?: string | null;
+          exited_at?: string | null;
+          id?: string;
+          initiated_by?: string | null;
+          notice_days?: number;
+          notice_shortfall_days?: number | null;
+          reason_category?: string;
+          reason_text?: string | null;
+          rehire_eligible?: boolean | null;
+          replacement_manager_id?: string | null;
+          requested_last_day?: string;
+          shortfall_action?: string | null;
+          shortfall_note?: string | null;
+          status?: string;
+          submitted_on?: string;
+          type?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "separations_approver_id_company_id_fkey";
+            columns: ["approver_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "separations_cleared_by_fkey";
+            columns: ["cleared_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "separations_decided_by_fkey";
+            columns: ["decided_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "separations_employee_id_company_id_fkey";
+            columns: ["employee_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "company_id"];
+          },
+          {
+            foreignKeyName: "separations_initiated_by_fkey";
+            columns: ["initiated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "separations_replacement_manager_id_company_id_fkey";
+            columns: ["replacement_manager_id", "company_id"];
             isOneToOne: false;
             referencedRelation: "employees";
             referencedColumns: ["id", "company_id"];
@@ -4755,9 +5536,23 @@ export type Database = {
     };
     Functions: {
       accept_invitation: { Args: { p_token: string }; Returns: string };
+      accept_separation: {
+        Args: {
+          p_last_day: string;
+          p_note?: string;
+          p_replacement_manager?: string;
+          p_separation: string;
+          p_shortfall_action?: string;
+        };
+        Returns: undefined;
+      };
       acknowledge_asset: { Args: { p_assignment_id: string }; Returns: undefined };
       acknowledge_letter: { Args: { p_letter_id: string }; Returns: undefined };
       acknowledge_onboarding_task: { Args: { p_task_id: string }; Returns: undefined };
+      add_fnf_item: {
+        Args: { p_amount: number; p_label: string; p_reason: string; p_side: string; p_statement: string };
+        Returns: string;
+      };
       add_manual_punch: {
         Args: {
           p_direction: Database["public"]["Enums"]["punch_direction"];
@@ -4796,6 +5591,7 @@ export type Database = {
         };
         Returns: string;
       };
+      approve_fnf: { Args: { p_statement: string }; Returns: undefined };
       approve_payroll_run: { Args: { p_run: string }; Returns: undefined };
       approver_for: { Args: { p_employee_id: string }; Returns: string };
       assign_asset: {
@@ -4821,10 +5617,17 @@ export type Database = {
       can_see_project: { Args: { p_project: string }; Returns: boolean };
       cancel_asset_request: { Args: { p_request_id: string }; Returns: undefined };
       cancel_expense_claim: { Args: { p_claim_id: string }; Returns: undefined };
+      cancel_fnf_item: { Args: { p_item: string }; Returns: undefined };
       cancel_leave: { Args: { p_request: string }; Returns: undefined };
       cancel_onboarding: { Args: { p_case_id: string; p_reason: string }; Returns: undefined };
       cancel_payroll_adjustment: { Args: { p_adjustment: string }; Returns: undefined };
+      cancel_separation: { Args: { p_reason: string; p_separation: string }; Returns: undefined };
       cancel_travel_request: { Args: { p_request_id: string }; Returns: undefined };
+      change_last_day: { Args: { p_last_day: string; p_reason: string; p_separation: string }; Returns: undefined };
+      close_separation: {
+        Args: { p_epf_exit_reason: string; p_rehire_eligible: boolean; p_separation: string };
+        Returns: undefined;
+      };
       commit_punch_import: {
         Args: {
           p_company: string;
@@ -4859,6 +5662,7 @@ export type Database = {
           work_week_id: string;
         }[];
       };
+      complete_clearance: { Args: { p_separation: string }; Returns: undefined };
       complete_onboarding: { Args: { p_case_id: string }; Returns: undefined };
       complete_onboarding_task: { Args: { p_note?: string; p_task_id: string }; Returns: undefined };
       confirm_absence: {
@@ -4890,6 +5694,7 @@ export type Database = {
         Returns: undefined;
       };
       discard_timer: { Args: { p_company: string }; Returns: undefined };
+      erase_optional_data: { Args: { p_employee: string }; Returns: Json };
       expected_minutes: {
         Args: { p_employee: string; p_from: string; p_to: string };
         Returns: {
@@ -4907,6 +5712,8 @@ export type Database = {
       expense_receipt_claimed: { Args: { p_company_id: string; p_hash: string }; Returns: boolean };
       export_employee_data: { Args: { p_employee: string }; Returns: Json };
       finance_check_claim: { Args: { p_claim_id: string; p_note?: string }; Returns: undefined };
+      fnf_compute_inputs: { Args: { p_statement: string }; Returns: Json };
+      fnf_inputs: { Args: { p_statement: string }; Returns: Json };
       get_invitation: {
         Args: { p_token: string };
         Returns: {
@@ -4983,6 +5790,10 @@ export type Database = {
       };
       lock_payroll_run: { Args: { p_run: string }; Returns: undefined };
       manages: { Args: { p_employee_id: string }; Returns: boolean };
+      mark_fnf_paid: {
+        Args: { p_paid_on: string; p_part: string; p_reference: string; p_statement: string };
+        Returns: undefined;
+      };
       mark_payroll_paid: { Args: { p_paid_on: string; p_run: string }; Returns: undefined };
       missing_days: {
         Args: { p_company: string; p_from: string; p_to: string };
@@ -5061,6 +5872,21 @@ export type Database = {
         Args: { p_action: string; p_company_id: string; p_details?: Json; p_entity: string; p_entity_id?: string };
         Returns: undefined;
       };
+      record_separation: {
+        Args: {
+          p_employee: string;
+          p_last_day: string;
+          p_notice_days?: number;
+          p_reason_category: string;
+          p_reason_text?: string;
+          p_shortfall_action?: string;
+          p_shortfall_note?: string;
+          p_submitted_on: string;
+          p_type: string;
+        };
+        Returns: string;
+      };
+      refresh_exit_tasks: { Args: { p_separation: string }; Returns: undefined };
       register_device: {
         Args: {
           p_company: string;
@@ -5170,6 +5996,7 @@ export type Database = {
         Returns: string;
       };
       review_attendance_day: { Args: { p_absence?: number; p_day: string; p_note: string }; Returns: undefined };
+      review_fnf: { Args: { p_statement: string }; Returns: undefined };
       review_onboarding_task: {
         Args: { p_confirm_masked?: boolean; p_decision: string; p_reason?: string; p_task_id: string };
         Returns: undefined;
@@ -5179,11 +6006,19 @@ export type Database = {
       rotate_device_secret: { Args: { p_device: string; p_secret_hash: string }; Returns: undefined };
       run_leave_accrual: { Args: { p_as_of?: string; p_company: string }; Returns: number };
       run_leave_year_end: { Args: { p_closing_year: number; p_company: string }; Returns: number };
+      save_exit_interview: {
+        Args: { p_answers: Json; p_conducted_on: string; p_separation: string };
+        Returns: undefined;
+      };
       save_expense_claim: {
         Args: { p_claim_id: string; p_company_id: string; p_title: string; p_travel_request_id?: string };
         Returns: string;
       };
       save_expense_line: { Args: { p_claim_id: string; p_line: Json; p_line_id: string }; Returns: string };
+      save_fnf_compute: {
+        Args: { p_hash: string; p_lines: Json; p_snapshot: Json; p_statement: string; p_totals: Json };
+        Returns: undefined;
+      };
       save_onboarding_form: { Args: { p_payload: Json; p_task_id: string }; Returns: string };
       save_payroll_compute: { Args: { p_inputs_hash: string; p_items: Json; p_run: string }; Returns: number };
       save_salary_structure: {
@@ -5207,10 +6042,15 @@ export type Database = {
       };
       save_time_cells: { Args: { p_cells: Json; p_timesheet: string }; Returns: number };
       set_default_work_week: { Args: { p_work_week_id: string }; Returns: undefined };
+      set_fnf_tds: { Args: { p_statement: string; p_tds: number }; Returns: undefined };
       start_onboarding: { Args: { p_employee_id: string; p_template_id?: string }; Returns: string };
       start_timer: { Args: { p_category?: string; p_company: string; p_task?: string }; Returns: undefined };
       stop_timer: { Args: { p_company: string; p_segments?: Json }; Returns: number };
       submit_expense_claim: { Args: { p_claim_id: string }; Returns: undefined };
+      submit_resignation: {
+        Args: { p_company: string; p_last_day: string; p_reason_category: string; p_reason_text?: string };
+        Returns: string;
+      };
       submit_timesheet: { Args: { p_timesheet: string }; Returns: undefined };
       team_leave: {
         Args: { p_company: string; p_from: string; p_to: string };
@@ -5239,11 +6079,13 @@ export type Database = {
           work_date: string;
         }[];
       };
+      update_exit_task: { Args: { p_note?: string; p_status: string; p_task: string }; Returns: undefined };
       verify_statutory_rule: {
         Args: { p_note?: string; p_rule: string; p_verified_by: string; p_verified_on: string };
         Returns: undefined;
       };
       void_punch: { Args: { p_punch: string; p_reason: string }; Returns: undefined };
+      withdraw_separation: { Args: { p_separation: string }; Returns: undefined };
       withdraw_timesheet: { Args: { p_timesheet: string }; Returns: undefined };
       working_days: { Args: { p_employee_id: string; p_from: string; p_to: string }; Returns: string[] };
     };
@@ -5256,7 +6098,8 @@ export type Database = {
       correction_status: "submitted" | "approved" | "rejected";
       device_status: "pending" | "active" | "disabled";
       leave_accrual: "yearly" | "monthly";
-      leave_ledger_kind: "opening" | "accrual" | "debit" | "reversal" | "carry_forward" | "lapse" | "adjustment";
+      leave_ledger_kind:
+        "opening" | "accrual" | "debit" | "reversal" | "carry_forward" | "lapse" | "adjustment" | "encashment";
       leave_status: "submitted" | "approved" | "rejected" | "cancelled";
       member_role: "admin" | "manager" | "member";
       membership_status: "invited" | "active" | "inactive" | "pre_joining";
@@ -5393,7 +6236,16 @@ export const Constants = {
       correction_status: ["submitted", "approved", "rejected"],
       device_status: ["pending", "active", "disabled"],
       leave_accrual: ["yearly", "monthly"],
-      leave_ledger_kind: ["opening", "accrual", "debit", "reversal", "carry_forward", "lapse", "adjustment"],
+      leave_ledger_kind: [
+        "opening",
+        "accrual",
+        "debit",
+        "reversal",
+        "carry_forward",
+        "lapse",
+        "adjustment",
+        "encashment",
+      ],
       leave_status: ["submitted", "approved", "rejected", "cancelled"],
       member_role: ["admin", "manager", "member"],
       membership_status: ["invited", "active", "inactive", "pre_joining"],

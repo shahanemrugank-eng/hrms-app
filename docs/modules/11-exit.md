@@ -3,7 +3,7 @@
 **Goal:** run every exit the same way: resignation or termination, notice, clearance checklist,
 full and final settlement on time, letters, and access removed, with nothing forgotten.
 **Depends on:** 02, 03 (leave balances), 06 (payroll), 08 (letters, employment terms), 09 (assets), 10 (claims, advances).
-**Status:** draft for review (30 Dec 2026). Indian rules behind it: `research-08-11-india.md`.
+**Status:** built (1 Jan 2027), with the proposed defaults; see Status below. Indian rules behind it: `research-08-11-india.md`.
 This module replaces the line in module 06 that kept full and final settlement out of the app.
 
 ## Why (Indian context)
@@ -98,18 +98,51 @@ letters, EPFO exit data export, retention and erasure screen.
 8. Absconding: separation recorded by admin after the company's notice process, last day = last day present.
 
 ## Tests that must pass
-- [ ] F&F worked cases to the rupee (at least 12: resignation with full notice, with shortfall, waived,
+- [x] F&F worked cases to the rupee (at least 12: resignation with full notice, with shortfall, waived,
       termination with notice pay, gratuity at 4y 6m, 4y 5m, fixed-term 1y 7m, ceiling, death in service,
       leave encashment, advance and asset recovery hitting the 50% cap, negative net blocked).
-- [ ] `wages_due_date` skips weekly offs and holidays (uses `working_days`).
-- [ ] One open separation per employee, including concurrent submissions.
-- [ ] Withdrawal allowed before acceptance only; acceptance by self refused.
-- [ ] Checklist cannot close with an open asset assignment, unsettled advance or undecided claim.
-- [ ] Approved F&F locks the final month for that employee and writes the leave encashment debit once.
-- [ ] Exit-day job sets exit date and deactivates the user; running it twice changes nothing.
-- [ ] Manager cannot read F&F amounts or exit interviews; leaver sees F&F only after approval.
-- [ ] Erasure removes only optional data and keeps payroll and statutory records; it is logged.
-- [ ] Company B cannot see company A's separations (fixture row + `01_tenant_isolation`).
+- [x] `wages_due_date` skips weekly offs and holidays (uses `working_days`).
+- [x] One open separation per employee, including concurrent submissions.
+- [x] Withdrawal allowed before acceptance only; acceptance by self refused.
+- [x] Checklist cannot close with an open asset assignment, unsettled advance or undecided claim.
+- [x] Approved F&F locks the final month for that employee and writes the leave encashment debit once.
+- [x] Exit-day job sets exit date and deactivates the user; running it twice changes nothing.
+- [x] Manager cannot read F&F amounts or exit interviews; leaver sees F&F only after approval.
+- [x] Erasure removes only optional data and keeps payroll and statutory records; it is logged.
+- [x] Company B cannot see company A's separations (fixture row + `01_tenant_isolation`).
+
+## Status (1 Jan 2027)
+Built with the proposed defaults above. Tests: `supabase/tests/database/11_exit.test.sql` (71), the worked cases in
+`features/exit/cases.ts` (15, checked in `fnf.test.ts`, to the rupee, every step in the comments: agreed as the
+default, pending the accountant's review) and `build.test.ts` (inputs → calculation). Differences from the text above:
+- **The final month is frozen per person**, not in `payroll_month_locks` (that table freezes a whole company month).
+  `employee_payroll_locks` holds the person's "locked through" date; a trigger refuses leave, time entries,
+  absences and payroll adjustments up to it (hint `payroll_locked`).
+- **Payroll and the settlement share one input routine.** `payroll_inputs(run)` now calls
+  `private.payroll_inputs_core(...)`, which the settlement also calls for one person up to the last day. A regular
+  run leaves out anyone whose approved settlement includes that month's salary, and adjustments settled in it. The
+  settlement includes the final month's salary only when no approved regular run already paid it.
+- **`employees.exit_date` is set by the exit-day job** the day after the last day, not at acceptance: the
+  employees guard lets only admins change it, and until then leave, time and payroll treat the person as active.
+  The job also moves their reports (to the replacement chosen at acceptance, else the leaver's manager),
+  deactivates the membership (it notifies admins instead if the leaver is the last admin) and revokes invitations.
+  It runs daily from pg_cron (`hrms-exit-daily`) and is idempotent.
+- **Encashment is written once** because approval happens once (the status check), not through a unique index: an
+  index cannot use the new `encashment` ledger kind in the migration that adds it. Days set off against a notice
+  shortfall are debited with the encashed days (they are used up either way).
+- **50% limit:** recoveries (notice shortfall, advances, asset recoveries, other recoveries, in that order) fill the
+  room left by statutory deductions and TDS within half of the wages in the settlement (final-month wages + leave
+  encashment + notice pay). Gratuity is not in the base. Statutory deductions and TDS are always made.
+- **Erasure never deletes rows:** emergency contacts and nominees are overwritten ("Erased") and archived,
+  optional documents archived and their files removed, personal fields cleared; the audit log masks them. It is
+  one admin action per person on the retention screen once `optional_erase_after` has passed (no monthly job).
+- **Letters after exit are not emailed:** the person can no longer sign in, so a link would not open. Relieving and
+  experience letters are stored with their documents for HR to send. Letter references: `REL/...`, `EXP/...`;
+  the `{{exit.last_day}}` placeholder is new.
+- **EPFO export:** a CSV of leavers (code, name, UAN, date of exit, EPF exit reason), audited and neutralised. The
+  EPF reason is chosen on closing (default C; D for death, R for retirement). There is no PDF statement yet: the
+  settlement and its lines are on the exit page and the leaver's Resignation page.
+- Managers accept resignations in Approvals and see their team's exits and handover tasks on the Resignation page.
 
 ## Prompt
 > Read CLAUDE.md, docs/modules/11-exit.md and docs/modules/research-08-11-india.md. Plan this module only.

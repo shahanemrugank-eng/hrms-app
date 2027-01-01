@@ -2,10 +2,17 @@ import { formatDate, type IsoDate } from "@/lib/dates";
 import { formatINR, sum } from "@/lib/money";
 
 /**
- * Appointment and confirmation letters: the facts a letter needs, which of them must be present before it can be
+ * Appointment, confirmation, relieving and experience letters: the facts a letter needs, which of them must be present before it can be
  * issued, and placeholder substitution. Pure: the server gathers the facts, renders the PDF and stores it.
  */
-export type LetterKind = "appointment" | "confirmation";
+export type LetterKind = "appointment" | "confirmation" | "relieving" | "experience";
+export const LETTER_KINDS: LetterKind[] = ["appointment", "confirmation", "relieving", "experience"];
+export const LETTER_LABELS: Record<LetterKind, string> = {
+  appointment: "Appointment letter",
+  confirmation: "Confirmation letter",
+  relieving: "Relieving letter",
+  experience: "Experience letter",
+};
 
 export interface LetterFacts {
   company: {
@@ -34,6 +41,8 @@ export interface LetterFacts {
   wages: { lines: { label: string; amount: string }[]; pf: boolean; esi: boolean } | null;
   work: { hours_per_day: number; weekly_offs: Record<string, "all" | number[]> };
   leave: { name: string; annual_quota: number }[];
+  /** Relieving and experience letters: the accepted (or closed) separation's last day. */
+  exit: { last_day: IsoDate } | null;
   letter: { reference: string; date: IsoDate };
 }
 
@@ -91,6 +100,20 @@ const MUST: Record<LetterKind, [string, string][]> = {
     ["employee.probation_end", "Probation end date"],
     ["employee.notice_days", "Notice period"],
   ],
+  relieving: [
+    ["company.legal_name", "Company legal name (Onboarding settings)"],
+    ["company.signatory_name", "Signatory name (Onboarding settings)"],
+    ["company.signatory_designation", "Signatory designation (Onboarding settings)"],
+    ["employee.designation", "Designation"],
+    ["exit.last_day", "An accepted separation with a last day"],
+  ],
+  experience: [
+    ["company.legal_name", "Company legal name (Onboarding settings)"],
+    ["company.signatory_name", "Signatory name (Onboarding settings)"],
+    ["company.signatory_designation", "Signatory designation (Onboarding settings)"],
+    ["employee.designation", "Designation"],
+    ["exit.last_day", "An accepted separation with a last day"],
+  ],
 };
 
 /** Every placeholder value for a letter, and the "must" fields that are empty. */
@@ -138,6 +161,7 @@ export function letterFields(kind: LetterKind, f: LetterFacts): { values: Record
       : "as per the company's leave policy",
     "benefits.pf": f.wages ? (f.wages.pf ? "applies" : "does not apply") : "",
     "benefits.esi": f.wages ? (f.wages.esi ? "applies" : "does not apply") : "",
+    "exit.last_day": f.exit ? formatDate(f.exit.last_day) : "",
   };
   const missing = MUST[kind].filter(([key]) => !values[key]).map(([, label]) => label);
   return { values, missing };
@@ -183,11 +207,19 @@ export const PLACEHOLDERS = [
   "leave.entitlement",
   "benefits.pf",
   "benefits.esi",
+  "exit.last_day",
 ] as const;
+
+const PREFIX: Record<LetterKind, string> = {
+  appointment: "APT",
+  confirmation: "CNF",
+  relieving: "REL",
+  experience: "EXP",
+};
 
 /** e.g. "APT/E009/20261230-1". Must match issued_letters.reference_no. */
 export function letterReference(kind: LetterKind, code: string, date: IsoDate, n: number): string {
-  const prefix = kind === "appointment" ? "APT" : "CNF";
+  const prefix = PREFIX[kind];
   const safeCode = code.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
   return `${prefix}/${safeCode}/${date.replaceAll("-", "")}-${n}`;
 }

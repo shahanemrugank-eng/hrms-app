@@ -32,7 +32,7 @@ export async function gatherLetterFacts(
   if (!emp) return { ok: false, error: "Employee not found." };
 
   const asOf = kind === "appointment" ? emp.join_date : emp.join_date > today ? emp.join_date : today;
-  const [settings, priv, template, issued, structure, weeks, leave] = await Promise.all([
+  const [settings, priv, template, issued, structure, weeks, leave, separation] = await Promise.all([
     supabase.from("onboarding_settings").select("*").eq("company_id", companyId).maybeSingle(),
     supabase.from("employee_private").select("address_current").eq("employee_id", employeeId).maybeSingle(),
     supabase
@@ -64,6 +64,14 @@ export async function gatherLetterFacts(
       .eq("company_id", companyId)
       .eq("active", true)
       .order("name"),
+    supabase
+      .from("separations")
+      .select("approved_last_day")
+      .eq("employee_id", employeeId)
+      .in("status", ["accepted", "closed"])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
   if (!template.data) return { ok: false, error: `There is no active ${kind} letter template.` };
 
@@ -106,6 +114,7 @@ export async function gatherLetterFacts(
     leave: (leave.data ?? [])
       .filter((l) => l.paid)
       .map((l) => ({ name: l.name, annual_quota: Number(l.annual_quota) })),
+    exit: separation.data?.approved_last_day ? { last_day: separation.data.approved_last_day as IsoDate } : null,
     letter: { reference: "", date: today },
   };
   return { ok: true, facts, template: template.data, count: issued.count ?? 0 };

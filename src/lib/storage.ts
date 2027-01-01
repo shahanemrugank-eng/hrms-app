@@ -142,3 +142,10 @@ export async function signedUrls(name: BucketName, paths: string[], seconds = 36
   for (const item of data ?? []) if (item.path && item.signedUrl) out.set(item.path, item.signedUrl);
   return out;
 }
+
+/** Remove files (erasure of optional data). Missing files are ignored. */
+export async function removeFiles(name: BucketName, paths: string[]): Promise<void> {
+  if (!paths.length) return;
+  const { error } = await createAdminClient().storage.from(BUCKETS[name].id).remove(paths);
+  if (error && !/not found/i.test(error.message)) throw error;
+}

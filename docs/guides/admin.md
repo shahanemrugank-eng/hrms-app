@@ -56,6 +56,25 @@ requests nobody has decided for more than three days.
   bank transfer. A trip's advance is set off first; if the advance was larger, the difference is recovered.
 - Pay requested advances there too. Download the claims register and the GST register for your accountant.
 
+## Exits
+
+**Exits** lists every open exit. Record terminations, retirement, end of contract, death or absconding there;
+resignations arrive in Approvals (you can accept any but your own). On an exit:
+
+1. Work through the clearance checklist. Assets, expenses and leave tasks close themselves; press "Check
+   automatic tasks" after something changes.
+2. Hold the exit interview (only admins see it).
+3. Settlement: enter TDS if any, **Calculate**, check the lines, **Mark as reviewed**, then **Approve** (a second
+   admin when there are two). Approval freezes the person's final month, debits encashed leave and settles their
+   claims, advances and asset recoveries. Pay wages within two working days of the last day ("Wages paid"), the
+   rest after clearance ("Settlement paid").
+4. Issue the relieving and experience letters, then **Close** with the EPF exit reason.
+
+The day after the last day the person's access is removed and their reports move to the replacement you chose.
+**Exit settings** holds the notice default, the encashment and gratuity options, encashable leave types and the
+checklist. **Retention and erasure** (from Exits) lets you erase optional personal data once its time has passed;
+payroll and statutory records are kept. Export leavers for the EPFO portal from Exits.
+
 ## Reports and audit
 
 - Reports covers time, estimates, attendance, leave balances and the payroll register. Every CSV download is

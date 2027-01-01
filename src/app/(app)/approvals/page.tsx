@@ -9,6 +9,9 @@ import { createClient } from "@/lib/supabase/server";
 
 import { formatMinutes } from "@/features/time/duration";
 
+import { REASON_LABEL } from "@/features/exit/schemas";
+
+import { AcceptForm } from "../exits/exit-client";
 import { AssetApprovals, LeaveApprovals, TimeApprovals, TripApprovals } from "./leave-approvals";
 
 export const metadata: Metadata = { title: "Approvals" };
@@ -64,7 +67,14 @@ export default async function ApprovalsPage() {
     .eq("company_id", company.id)
     .eq("status", "submitted")
     .order("submitted_at");
+  let sepQuery = supabase
+    .from("separations")
+    .select("id, employee_id, submitted_on, requested_last_day, notice_days, reason_category, reason_text, approver_id")
+    .eq("company_id", company.id)
+    .eq("status", "submitted")
+    .order("submitted_on");
   if (company.role !== "admin" && me) {
+    sepQuery = sepQuery.eq("approver_id", me.id);
     tripQuery = tripQuery.eq("approver_id", me.id);
     claimQuery = claimQuery.eq("approver_id", me.id);
     assetQuery = assetQuery.eq("approver_id", me.id);
@@ -79,6 +89,7 @@ export default async function ApprovalsPage() {
     { data: assetRequests },
     { data: trips },
     { data: claims },
+    { data: resignations },
   ] = await Promise.all([
     query,
     supabase.rpc("company_directory", { p_company_id: company.id }),
@@ -87,6 +98,7 @@ export default async function ApprovalsPage() {
     assetQuery,
     tripQuery,
     claimQuery,
+    sepQuery,
   ]);
   const sheetIds = (sheets ?? []).map((s) => s.id);
   const { data: sheetEntries } = sheetIds.length
@@ -167,6 +179,8 @@ export default async function ApprovalsPage() {
       submitted: formatDateTime(new Date(t.created_at), company.timezone),
     }));
   const claimItems = (claims ?? []).filter((c) => notMine(c.employee_id));
+  const resignationItems = (resignations ?? []).filter((r) => notMine(r.employee_id));
+  const activePeople = (people ?? []).filter((p) => !p.exit_date);
 
   return (
     <>
@@ -184,6 +198,34 @@ export default async function ApprovalsPage() {
           <section className="grid gap-3">
             <h2 className="text-lg font-semibold">Trips</h2>
             <TripApprovals companyId={company.id} items={tripItems} readOnly={company.supportMode} />
+          </section>
+        ) : null}
+        {resignationItems.length ? (
+          <section className="grid gap-3">
+            <h2 className="text-lg font-semibold">Resignations</h2>
+            {resignationItems.map((r) => (
+              <div key={r.id} className="grid gap-3 rounded-md border p-3 text-sm">
+                <div>
+                  <span className="font-medium">{who(r.employee_id)}</span> resigned on {formatDate(r.submitted_on)} ·
+                  proposes {formatDate(r.requested_last_day)} · notice {r.notice_days} days ·{" "}
+                  {REASON_LABEL[r.reason_category as keyof typeof REASON_LABEL] ?? r.reason_category}
+                  {r.reason_text ? <span className="block text-muted-foreground">{r.reason_text}</span> : null}
+                  <span className="block text-xs text-muted-foreground">{ctx(r.approver_id)}</span>
+                </div>
+                {company.supportMode ? null : (
+                  <AcceptForm
+                    companyId={company.id}
+                    separationId={r.id}
+                    requestedLastDay={r.requested_last_day}
+                    isAdmin={company.role === "admin"}
+                    hasReports={activePeople.some((p) => p.manager_id === r.employee_id)}
+                    managers={activePeople
+                      .filter((p) => p.employee_id !== r.employee_id)
+                      .map((p) => ({ id: p.employee_id, name: p.full_name }))}
+                  />
+                )}
+              </div>
+            ))}
           </section>
         ) : null}
         {claimItems.length ? (

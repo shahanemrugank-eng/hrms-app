@@ -195,6 +195,21 @@ docs/modules/             module specs
   pays back (not salary) should use it.
 - Exit (11) reads `advances where status = 'open'` and claims not yet `reimbursed`/`rejected`/`cancelled`.
 
+## Exit (module 11) — reuse, don't reinvent
+
+- Separations change only through SQL functions: `submit_resignation`, `record_separation`, `accept_separation`,
+  `change_last_day`, `withdraw_separation`, `cancel_separation`, `update_exit_task`, `complete_clearance`,
+  `close_separation`. One open separation per employee (`separations_one_open`).
+- Settlement: the database gathers inputs (`fnf_inputs`, hashed by `fnf_compute_inputs`); `features/exit/build.ts`
+  runs the final month through payroll's `buildItem`/`calculate` (TDS from the statement) and `fnf.ts` does the rest;
+  `save_fnf_compute` stores it against the hash. Worked cases: `features/exit/cases.ts`.
+- Payroll inputs come from `private.payroll_inputs_core` (shared with the settlement): it leaves out people whose
+  approved settlement includes that month's salary. An approved settlement freezes that person's days up to
+  `employee_payroll_locks.locked_through` (trigger `private.employee_lock_guard`).
+- `employees.exit_date`, report moves and deactivation happen in `private.run_exit_jobs()` (pg_cron, daily), the
+  day after the last day. Never deactivate a leaver elsewhere.
+- Erasure (`erase_optional_data`) overwrites and archives; payroll and statutory records stay (retention holds).
+
 ## Commands
 
 `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:db` · `pnpm test:e2e` · `pnpm db:reset` · `pnpm db:new <name>` · `pnpm db:types` · `pnpm attendance:simulate`
