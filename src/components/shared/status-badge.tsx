@@ -40,9 +40,25 @@ const tones: Record<string, Tone> = {
   leave: "secondary",
   holiday: "outline",
   weekly_off: "outline",
+  // Expenses
+  finance_checked: "success",
+  reimbursed: "outline",
+  settled: "outline",
+  recovered: "outline",
+  // Exit
+  accepted: "warning",
+  withdrawn: "outline",
+  not_applicable: "outline",
+  computed: "secondary",
+  reviewed: "secondary",
+  paid: "success",
 };
 
-const labels: Record<string, string> = { pre_joining: "Joining soon" };
+const labels: Record<string, string> = {
+  pre_joining: "Joining soon",
+  finance_checked: "Checked by finance",
+  not_applicable: "Not needed",
+};
 
 export function statusLabel(status: string): string {
   if (labels[status]) return labels[status];

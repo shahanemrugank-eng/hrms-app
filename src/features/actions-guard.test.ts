@@ -21,6 +21,7 @@ const CHECKS = [
   /saveRows\(/, // people: calls requireCapability first
   /signedInAal2\(/, // payroll rules: signed in + two-step; the database checks the role
   /parseUpload\(/, // attendance import: calls requireCapability
+  /guardedRpc\(/, // exit: calls requireCapability first
   /auth\.getUser\(\)/,
 ];
 

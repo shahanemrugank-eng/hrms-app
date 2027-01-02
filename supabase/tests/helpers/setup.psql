@@ -413,6 +413,78 @@ begin
 end;
 $$;
 
+-- Module 09: one laptop in company B, assigned to b_member (acknowledged), with a request and a proposed recovery.
+create or replace function tests.seed_09() returns void
+language plpgsql security definer set search_path = '' as $$
+declare b uuid := tests.id('b'); e uuid := tests.id('e_b_member'); cat uuid; ast uuid; asg uuid;
+begin
+  select id into cat from public.asset_categories where company_id = b and code = 'laptop';
+  insert into public.assets (company_id, tag, category_id, name, serial_no, status, condition)
+  values (b, 'B-LT-001', cat, 'ThinkPad T14', 'PF-12345', 'assigned', 'good') returning id into ast;
+  insert into tests.ids values ('asset_b', ast);
+  insert into public.asset_financials (asset_id, company_id, purchase_date, cost, vendor)
+  values (ast, b, '2025-01-10', 85000, 'Laptop Mart');
+  insert into public.asset_requests (company_id, employee_id, category_id, reason, approver_id)
+  values (b, e, (select id from public.asset_categories where company_id = b and code = 'monitor'), 'Second screen',
+          tests.id('m_b_admin'));
+  insert into public.asset_assignments (company_id, asset_id, employee_id, assigned_on, acknowledged_at)
+  values (b, ast, e, '2025-01-15', now()) returning id into asg;
+  insert into public.asset_recoveries (company_id, assignment_id, employee_id, kind, loss_amount, amount, basis, respond_by)
+  values (b, asg, e, 'damage', 12000, 9000, 'Screen repair quote', '2027-01-07');
+end;
+$$;
+
+create or replace function tests.seed_10() returns void
+language plpgsql security definer set search_path = '' as $$
+declare b uuid := tests.id('b'); e uuid := tests.id('e_b_member'); trip uuid; claim uuid;
+begin
+  insert into public.travel_requests (company_id, employee_id, purpose, from_city, to_city, depart_on, return_on, mode,
+                                      advance_requested, status, approver_id)
+  values (b, e, 'Customer visit', 'Pune', 'Delhi', '2026-11-02', '2026-11-04', 'air', 10000, 'approved', tests.id('m_b_admin'))
+  returning id into trip;
+  insert into tests.ids values ('trip_b', trip);
+  insert into public.advances (company_id, employee_id, travel_request_id, amount, issued_on)
+  values (b, e, trip, 10000, '2026-10-30');
+  insert into public.expense_claims (company_id, employee_id, travel_request_id, title, status, total, approver_id, submitted_at)
+  values (b, e, trip, 'Delhi customer visit', 'submitted', 3500, tests.id('m_b_admin'), now())
+  returning id into claim;
+  insert into tests.ids values ('claim_b', claim);
+  insert into public.expense_lines (company_id, claim_id, spent_on, category_id, description, city, city_tier, amount,
+                                    receipt_path, receipt_hash, receipt_type)
+  values (b, claim, '2026-11-03', (select id from public.expense_categories where company_id = b and code = 'hotel'),
+          'Hotel, one night', 'Delhi', 1, 3500, b || '/' || e || '/r.pdf', repeat('b', 64), 'application/pdf');
+end;
+$$;
+
+-- Module 11: exit. Company B: an old, closed separation for e_b_member (dated 2020 so the final-month lock touches
+-- no other test's data), with a task, an interview, a paid settlement with an item and a line, the lock, a
+-- retention hold and an erasure log row.
+create or replace function tests.seed_11() returns void
+language plpgsql security definer set search_path = '' as $$
+declare b uuid := tests.id('b'); e uuid := tests.id('e_b_member'); sep uuid; st uuid;
+begin
+  insert into public.separations (company_id, employee_id, type, submitted_on, reason_category, notice_days, requested_last_day,
+                                  approved_last_day, notice_shortfall_days, status, cleared_at, exited_at, closed_at)
+  values (b, e, 'resignation', '2020-01-01', 'personal', 30, '2020-01-31', '2020-01-31', 0, 'closed', now(), now(), now())
+  returning id into sep;
+  insert into tests.ids values ('sep_b', sep);
+  insert into public.exit_tasks (company_id, separation_id, employee_id, title, owner, required, due_on, status, done_at)
+  values (b, sep, e, 'Hand over work', 'manager', true, '2020-01-28', 'done', now());
+  insert into public.exit_interviews (company_id, separation_id, answers, conducted_on) values (b, sep, '{"would_return": "yes"}', '2020-01-30');
+  insert into public.fnf_statements (company_id, separation_id, employee_id, status, last_day, final_month, wages_due_date,
+                                     other_due_date, net, paid_on, payment_reference, salary_included)
+  values (b, sep, e, 'paid', '2020-01-31', '2020-01-01', '2020-02-04', '2020-03-01', 1000, '2020-02-03', 'UTR0001', true)
+  returning id into st;
+  insert into tests.ids values ('fnf_b', st);
+  insert into public.fnf_items (company_id, statement_id, label, side, amount, reason) values (b, st, 'Bonus', 'earning', 1000, 'Annual bonus');
+  insert into public.fnf_lines (company_id, statement_id, code, label, side, amount, sort) values (b, st, 'BONUS', 'Bonus', 'earning', 1000, 1);
+  insert into public.employee_payroll_locks (employee_id, company_id, locked_through, statement_id) values (e, b, '2020-01-31', st);
+  insert into public.retention_holds (company_id, employee_id, exit_date, erase_after, optional_erase_after, reason)
+  values (b, e, '2020-01-31', '2028-01-31', '2021-01-31', 'Statutory records');
+  insert into public.erasure_log (company_id, employee_id, items) values (b, e, '{"nominees": 0}');
+end;
+$$;
+
 grant execute on all functions in schema tests to authenticated, anon;
 
 select tests.seed();
@@ -423,3 +495,6 @@ select tests.seed_05();
 select tests.seed_05b();
 select tests.seed_06();
 select tests.seed_08();
+select tests.seed_09();
+select tests.seed_10();
+select tests.seed_11();

@@ -34,6 +34,47 @@ requests nobody has decided for more than three days.
 5. Download the bank file and pay through your bank; mark paid (employees then see payslips); lock.
 6. Corrections after approval go in as adjustments in a later month.
 
+## Assets
+
+- **Assets** is the register. Add equipment one by one or import your existing list (**Import CSV**, download the
+  template first). Purchase cost, vendor and invoice number are visible to admins only.
+- Open an asset to hand it over. The employee is notified and asked to confirm receipt; until they do, no
+  recovery is possible for it. On return, record the condition and, for laptops, desktops and phones, whether
+  the data was wiped: an unwiped device stays out of stock until you record the wipe.
+- For damage or loss caused by the employee, propose a recovery on the asset page with the amount and how it
+  was worked out (never more than the loss). They have 7 days to respond (change it in **Settings → Asset
+  settings**). Then, in **Assets → Recoveries**, recover it through a payroll month, leave it for the final
+  settlement, or waive it. Payroll approval refuses a month where deductions exceed half of someone's wages.
+
+## Travel and expenses
+
+- **Settings → Expense policy** holds the claim window, the receipt threshold, mileage rates, company GSTINs and
+  limits by category, grade and city tier (the most specific limit applies). Ask your accountant to confirm each
+  category's "taxable" and "GST credit" flags, then press **Save as confirmed**.
+- **Expense claims** lists open claims. With the finance check on, an admin other than the approver checks each
+  approved claim. **Reimburse** adds it to a payroll month as a reimbursement (in net pay, not salary) or records a
+  bank transfer. A trip's advance is set off first; if the advance was larger, the difference is recovered.
+- Pay requested advances there too. Download the claims register and the GST register for your accountant.
+
+## Exits
+
+**Exits** lists every open exit. Record terminations, retirement, end of contract, death or absconding there;
+resignations arrive in Approvals (you can accept any but your own). On an exit:
+
+1. Work through the clearance checklist. Assets, expenses and leave tasks close themselves; press "Check
+   automatic tasks" after something changes.
+2. Hold the exit interview (only admins see it).
+3. Settlement: enter TDS if any, **Calculate**, check the lines, **Mark as reviewed**, then **Approve** (a second
+   admin when there are two). Approval freezes the person's final month, debits encashed leave and settles their
+   claims, advances and asset recoveries. Pay wages within two working days of the last day ("Wages paid"), the
+   rest after clearance ("Settlement paid").
+4. Issue the relieving and experience letters, then **Close** with the EPF exit reason.
+
+The day after the last day the person's access is removed and their reports move to the replacement you chose.
+**Exit settings** holds the notice default, the encashment and gratuity options, encashable leave types and the
+checklist. **Retention and erasure** (from Exits) lets you erase optional personal data once its time has passed;
+payroll and statutory records are kept. Export leavers for the EPFO portal from Exits.
+
 ## Reports and audit
 
 - Reports covers time, estimates, attendance, leave balances and the payroll register. Every CSV download is

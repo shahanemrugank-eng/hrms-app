@@ -3,7 +3,7 @@
 -- read salaries. The calculation itself is tested in src/features/payroll (all worked cases to the rupee).
 begin;
 \ir ../helpers/setup.psql
-select plan(52);
+select plan(55);
 
 create function pg_temp.struct(p_emp text, p_from date, p_basic numeric, p_hra numeric, p_special numeric) returns uuid
 language sql as $$
@@ -161,6 +161,12 @@ select lives_ok($$ select pg_temp.compute((select nov from r2), -319) $$, 'Novem
 select lives_ok($$ select public.review_payroll_run((select nov from r2)) $$, 'and reviewed');
 select throws_ok($$ select public.approve_payroll_run((select nov from r2)) $$, 'P0001', 'A payslip has a negative net pay; correct it first',
   'a negative net blocks approval');
+
+-- Code on Wages s.18(3): deductions in a wage period may not exceed half of the wages (15,000 here).
+select lives_ok($$ select pg_temp.compute((select nov from r2), 20000) $$, 'recomputed with 10,000 of deductions');
+select lives_ok($$ select public.review_payroll_run((select nov from r2)) $$, 'reviewed again');
+select throws_like($$ select public.approve_payroll_run((select nov from r2)) $$, '%more than half of the wages%',
+  'deductions above half of the wages block approval');
 
 select * from finish();
 rollback;

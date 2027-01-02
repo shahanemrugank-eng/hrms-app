@@ -2,6 +2,8 @@
 
 import { ApprovalsInbox, type ApprovalItem } from "@/components/shared/approvals-inbox";
 import { EmptyState } from "@/components/shared/states";
+import { decideAssetRequest } from "@/features/assets/actions";
+import { decideTravel } from "@/features/expenses/actions";
 import { decideLeave } from "@/features/leave/actions";
 import { decideCorrection, decideTimesheet } from "@/features/time/actions";
 
@@ -39,5 +41,33 @@ export function TimeApprovals({
           : decideCorrection(companyId, rawId, approve, note);
       }}
     />
+  );
+}
+
+export function TripApprovals({
+  companyId,
+  items,
+  readOnly,
+}: {
+  companyId: string;
+  items: ApprovalItem[];
+  readOnly: boolean;
+}) {
+  if (readOnly) return <EmptyState title="Approvals are not available in support view" />;
+  return <ApprovalsInbox items={items} decide={(id, approve, note) => decideTravel(companyId, id, approve, note)} />;
+}
+
+export function AssetApprovals({
+  companyId,
+  items,
+  readOnly,
+}: {
+  companyId: string;
+  items: ApprovalItem[];
+  readOnly: boolean;
+}) {
+  if (readOnly) return <EmptyState title="Approvals are not available in support view" />;
+  return (
+    <ApprovalsInbox items={items} decide={(id, approve, note) => decideAssetRequest(companyId, id, approve, note)} />
   );
 }

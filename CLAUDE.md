@@ -176,6 +176,40 @@ docs/modules/             module specs
 - Daily jobs that send email run from `/api/jobs/daily` (Vercel Cron, `CRON_SECRET`); database-only jobs use pg_cron.
 - Zod 4 runs `.refine` even after a `.regex` failed: a refine must not throw on bad input.
 
+## Assets (module 09) — reuse, don't reinvent
+
+- Status changes only through `assign_asset`, `return_asset`, `record_asset_event`; one open assignment per asset
+  (`asset_assignments_one_open`). Wipe-on-return devices go to `in_repair` until a `wiped` event.
+- Cost, vendor and invoice are in `asset_financials` (admins only). The join shows as a list in the generated types.
+- Recoveries: `propose_asset_recovery` → `respond_asset_recovery` → `decide_asset_recovery`. Exit (11) reads open
+  `asset_assignments` and `asset_recoveries where decision = 'recover' and settle_in = 'final_settlement'`.
+- Payroll approval refuses deductions above half of wages; anything that adds deductions relies on that check.
+
+## Travel and expense (module 10) — reuse, don't reinvent
+
+- Claims and lines change only through SQL functions (`save_expense_claim`, `save_expense_line`, `submit_expense_claim`,
+  `decide_expense_claim`, `finance_check_claim`, `reimburse_expense_claim`, ...). Limits, mileage (km × rate), per diem,
+  the claim window and duplicate receipts/invoices (`expense_lines_receipt_once`, `_invoice_once`) are checked there.
+- `expense_limit_for(category, grade, tier)`: most specific wins. `private.city_tier_of(company, city)`: unknown = 3.
+- Payroll side `reimbursement`: not wages, not gross, to the paisa, added to net (`calc.ts`). Anything else the company
+  pays back (not salary) should use it.
+- Exit (11) reads `advances where status = 'open'` and claims not yet `reimbursed`/`rejected`/`cancelled`.
+
+## Exit (module 11) — reuse, don't reinvent
+
+- Separations change only through SQL functions: `submit_resignation`, `record_separation`, `accept_separation`,
+  `change_last_day`, `withdraw_separation`, `cancel_separation`, `update_exit_task`, `complete_clearance`,
+  `close_separation`. One open separation per employee (`separations_one_open`).
+- Settlement: the database gathers inputs (`fnf_inputs`, hashed by `fnf_compute_inputs`); `features/exit/build.ts`
+  runs the final month through payroll's `buildItem`/`calculate` (TDS from the statement) and `fnf.ts` does the rest;
+  `save_fnf_compute` stores it against the hash. Worked cases: `features/exit/cases.ts`.
+- Payroll inputs come from `private.payroll_inputs_core` (shared with the settlement): it leaves out people whose
+  approved settlement includes that month's salary. An approved settlement freezes that person's days up to
+  `employee_payroll_locks.locked_through` (trigger `private.employee_lock_guard`).
+- `employees.exit_date`, report moves and deactivation happen in `private.run_exit_jobs()` (pg_cron, daily), the
+  day after the last day. Never deactivate a leaver elsewhere.
+- Erasure (`erase_optional_data`) overwrites and archives; payroll and statutory records stay (retention holds).
+
 ## Commands
 
 `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:db` · `pnpm test:e2e` · `pnpm db:reset` · `pnpm db:new <name>` · `pnpm db:types` · `pnpm attendance:simulate`

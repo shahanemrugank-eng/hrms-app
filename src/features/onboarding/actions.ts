@@ -13,7 +13,7 @@ import { firstIssue } from "../auth/schemas";
 import { createAndSendInvitation } from "../invitations/send";
 import { gatherLetterFacts } from "./facts";
 import { renderLetterPdf } from "./letter-pdf";
-import { letterFields, letterReference, PLACEHOLDERS, renderLetter, type LetterKind } from "./letters";
+import { LETTER_KINDS, letterFields, letterReference, PLACEHOLDERS, renderLetter, type LetterKind } from "./letters";
 import { buildPayload, FORM_SECTIONS, type FormSection } from "./schemas";
 
 const uuid = z.uuid();
@@ -224,9 +224,13 @@ export async function cancelCase(companyId: string, caseId: string, reason: stri
 /** Render the letter from the company's template, store the PDF and record it as issued. */
 export async function issueLetter(companyId: string, employeeId: string, kind: LetterKind): Promise<ActionResult> {
   if (!uuid.safeParse(companyId).success || !uuid.safeParse(employeeId).success) return fail("Not found.");
-  if (kind !== "appointment" && kind !== "confirmation") return fail("Unknown letter.");
+  if (!LETTER_KINDS.includes(kind)) return fail("Unknown letter.");
   try {
-    const { supabase, membership } = await requireCapability(companyId, "onboarding.manage");
+    const exitLetter = kind === "relieving" || kind === "experience";
+    const { supabase, membership } = await requireCapability(
+      companyId,
+      exitLetter ? "exit.manage" : "onboarding.manage",
+    );
     const today = todayIn(membership.timezone);
     const gathered = await gatherLetterFacts(supabase, companyId, employeeId, kind, today);
     if (!gathered.ok) return fail(gathered.error);

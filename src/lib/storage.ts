@@ -16,6 +16,12 @@ export const BUCKETS = {
     maxBytes: 10 * 1024 * 1024,
     types: ["application/pdf", "image/png", "image/jpeg"],
   },
+  // Expense receipts (module 10): the path is kept on the expense line; access follows the line.
+  receipts: {
+    id: "expense-receipts",
+    maxBytes: 10 * 1024 * 1024,
+    types: ["application/pdf", "image/png", "image/jpeg"],
+  },
   photos: { id: "employee-photos", maxBytes: 2 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp"] },
   // Must match task_attachments.content_type in the database.
   tasks: {
@@ -135,4 +141,11 @@ export async function signedUrls(name: BucketName, paths: string[], seconds = 36
   const { data } = await createAdminClient().storage.from(BUCKETS[name].id).createSignedUrls(paths, seconds);
   for (const item of data ?? []) if (item.path && item.signedUrl) out.set(item.path, item.signedUrl);
   return out;
+}
+
+/** Remove files (erasure of optional data). Missing files are ignored. */
+export async function removeFiles(name: BucketName, paths: string[]): Promise<void> {
+  if (!paths.length) return;
+  const { error } = await createAdminClient().storage.from(BUCKETS[name].id).remove(paths);
+  if (error && !/not found/i.test(error.message)) throw error;
 }

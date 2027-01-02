@@ -18,7 +18,12 @@ export interface PayslipData {
   paidDays: string;
   lopDays: string;
   basisDays: string;
-  lines: { code: string; label: string; side: "earning" | "deduction" | "employer"; amount: string }[];
+  lines: {
+    code: string;
+    label: string;
+    side: "earning" | "deduction" | "employer" | "reimbursement";
+    amount: string;
+  }[];
   gross: string;
   deductions: string;
   net: string;
@@ -68,6 +73,7 @@ export async function renderPayslip(d: PayslipData): Promise<Uint8Array> {
   const earnings = d.lines.filter((l) => l.side === "earning");
   const deductions = d.lines.filter((l) => l.side === "deduction");
   const employer = d.lines.filter((l) => l.side === "employer");
+  const reimbursed = d.lines.filter((l) => l.side === "reimbursement");
   const top = y;
   text("Earnings", 40, 11, bold);
   right("Rs.", 290, 11, bold);
@@ -94,6 +100,16 @@ export async function renderPayslip(d: PayslipData): Promise<Uint8Array> {
   text("Total deductions", 320, 10, bold);
   right(rs(d.deductions), 555, 10, bold);
   y -= 30;
+  if (reimbursed.length) {
+    text("Expense reimbursements (not salary)", 40, 10, bold);
+    y -= 16;
+    for (const l of reimbursed) {
+      text(l.label, 40, 9);
+      right(rs(l.amount), 555, 9);
+      y -= 13;
+    }
+    y -= 10;
+  }
   text("Net pay", 40, 14, bold);
   right(`Rs. ${rs(d.net)}`, 555, 14, bold);
   y -= 30;

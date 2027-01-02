@@ -2,7 +2,8 @@
 
 **Goal:** know every company asset, who has it, since when, in what condition, and get it back at exit.
 **Depends on:** 02. Feeds 08 (issue on joining) and 11 (return on exit).
-**Status:** draft for review (30 Dec 2026). Indian rules behind it: `research-08-11-india.md`.
+**Status:** built 31 Dec 2026 with the proposed defaults (see "Status" below). Indian rules behind it:
+`research-08-11-india.md`.
 
 ## Why (Indian context)
 - **Exit clearance** needs a reliable "all assets returned" check (module 11).
@@ -59,14 +60,35 @@ assign / return / repair / lost / retire, categories, recoveries, import/export,
 5. Consumables (stationery) are out of scope.
 
 ## Tests that must pass
-- [ ] Two open assignments for one asset are impossible, including two concurrent assign calls.
-- [ ] Return without wipe for a wipe-on-return category cannot put the asset in stock.
-- [ ] Recovery is refused for an unacknowledged assignment and for an amount above the stated loss.
-- [ ] Recovery cannot be decided before the response window ends unless the employee has responded.
-- [ ] Members see only their own assets; managers see team assets without cost; support is read-only.
-- [ ] Assets cannot be deleted; retired assets keep their events.
-- [ ] A bad row in the asset CSV imports nothing.
-- [ ] Company B cannot see company A's assets (fixture row + `01_tenant_isolation`).
+- [x] Two open assignments for one asset are impossible, including two concurrent assign calls (partial unique
+  index `asset_assignments_one_open`, plus `assign_asset` locks the asset row; pgTAP `09_assets`).
+- [x] Return without wipe for a wipe-on-return category cannot put the asset in stock (it goes to `in_repair`,
+  and `repair_in` is refused until a `wiped` event).
+- [x] Recovery is refused for an unacknowledged assignment and for an amount above the stated loss.
+- [x] Recovery cannot be decided before the response window ends unless the employee has responded.
+- [x] Members see only their own assets; managers see team assets without cost; support is read-only.
+- [x] Assets cannot be deleted; retired assets keep their events.
+- [x] A bad row in the asset CSV imports nothing.
+- [x] Company B cannot see company A's assets (fixture row + `01_tenant_isolation`).
+
+## Status (31 Dec 2026)
+Built with the defaults: the 11 seeded categories (laptop, desktop and mobile wipe on return; mobile, furniture
+and vehicle flagged for perquisite review), no depreciation engine, a 7-day response window (1–30, per company),
+warranty notice 30 days ahead, QR labels and consumables left out. Differences from the text above:
+- Purchase date, cost, vendor and invoice are in their own table, `asset_financials`, readable by admins only,
+  so a manager reading `assets` can never see cost. The invoice is an `invoice_no`, not an uploaded file
+  (`documents` rows belong to an employee).
+- An `asset_settings` row per company holds the response window and the warranty notice.
+- Events add `wiped`. Status is set only by the SQL functions (`assign_asset`, `return_asset`,
+  `record_asset_event`); users have no grant on `assets.status`.
+- A recovery decided "recover" either adds a payroll deduction for a chosen month (`add_payroll_adjustment`)
+  or is left for the final settlement (`settle_in = 'final_settlement'`, read by module 11).
+- The 50% cap (Code on Wages s.18(3)) is checked where the deduction lands: `approve_payroll_run` now refuses
+  a run in which any payslip's deductions exceed half of its wages.
+- "Report a problem" on My assets is a note to tell HR or IT, who record it as an event; there is no separate
+  problem ticket.
+- The register filters by status and searches tag, name and serial; the warranty report is the warranty
+  column (highlighted within 30 days) plus the daily notice to admins (pg_cron `hrms-assets-daily`).
 
 ## Prompt
 > Read CLAUDE.md, docs/modules/09-assets.md and docs/modules/research-08-11-india.md. Plan this module only.

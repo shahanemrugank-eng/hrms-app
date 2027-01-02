@@ -69,7 +69,7 @@ export interface EmployeeInput {
   adjustments: {
     id: string;
     label: string;
-    side: "earning" | "deduction";
+    side: "earning" | "deduction" | "reimbursement";
     amount: string | number;
     counts_as_wage: boolean;
   }[];

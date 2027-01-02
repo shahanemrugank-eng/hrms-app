@@ -27,6 +27,9 @@ import {
   Tag,
   Timer,
   UserPlus,
+  Laptop,
+  Briefcase,
+  LogOut,
   Users,
   Wallet,
   type LucideIcon,
@@ -63,6 +66,9 @@ const icons: Record<NavIcon, LucideIcon> = {
   chart: BarChart3,
   clipboard: ClipboardCheck,
   userPlus: UserPlus,
+  laptop: Laptop,
+  briefcase: Briefcase,
+  logOut: LogOut,
 };
 
 export interface NavSection {

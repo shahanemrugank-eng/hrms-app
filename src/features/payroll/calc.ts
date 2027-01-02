@@ -11,11 +11,14 @@
  *    EDLI on the PF wage up to its ceiling; admin on the PF wage (company minimum is checked on the run total).
  * 5. ESI if covered (decided per contribution period, outside this function): 0.75% / 3.25% rounded UP.
  * 6. Professional tax from the state slab on gross; TDS as entered.
- * 7. Net = gross - employee deductions; employer cost = gross + employer contributions.
+ * 7. Net = gross - employee deductions + reimbursements; employer cost = gross + employer contributions.
+ *
+ * Reimbursements (module 10 expense claims) are not salary: they stay out of gross, wages, PF, ESI and PT, are
+ * kept to the paisa, and are added to net pay as their own payslip section.
  */
 import { Decimal, money, roundRupee, sum, type MoneyInput } from "@/lib/money";
 
-export type Side = "earning" | "deduction" | "employer";
+export type Side = "earning" | "deduction" | "employer" | "reimbursement";
 
 export interface ComponentLine {
   code: string;
@@ -35,7 +38,7 @@ export interface Segment {
 
 export interface Adjustment {
   label: string;
-  side: "earning" | "deduction";
+  side: "earning" | "deduction" | "reimbursement";
   amount: MoneyInput;
   countsAsWage: boolean;
 }
@@ -94,6 +97,8 @@ export interface CalcResult {
   pfWage: Decimal;
   deductions: Decimal;
   employerCost: Decimal;
+  /** Expense reimbursements paid with this payslip (part of net, not of gross). */
+  reimbursements: Decimal;
   net: Decimal;
 }
 
@@ -166,7 +171,14 @@ export function calculate(input: CalcInput, rules: Rules): CalcResult {
   // 2. Adjustments.
   let adjEarnings = ZERO;
   let adjDeductions = ZERO;
+  let reimbursements = ZERO;
   input.adjustments.forEach((a, i) => {
+    if (a.side === "reimbursement") {
+      const exact = money(a.amount).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+      reimbursements = reimbursements.plus(exact);
+      lines.push({ code: `RMB${i + 1}`, label: a.label, side: "reimbursement", amount: exact });
+      return;
+    }
     const amount = roundRupee(money(a.amount));
     if (a.side === "earning") {
       adjEarnings = adjEarnings.plus(amount);
@@ -226,7 +238,16 @@ export function calculate(input: CalcInput, rules: Rules): CalcResult {
   // 7. Totals.
   const deductions = pfEe.plus(esiEe).plus(pt).plus(tds).plus(fixedDeductions).plus(adjDeductions);
   const employerCost = gross.plus(employerPf).plus(edli).plus(admin).plus(esiEr);
-  return { lines, gross, wages, pfWage, deductions, employerCost, net: gross.minus(deductions) };
+  return {
+    lines,
+    gross,
+    wages,
+    pfWage,
+    deductions,
+    employerCost,
+    reimbursements,
+    net: gross.minus(deductions).plus(reimbursements),
+  };
 }
 
 /** Amount of a line by code (0 if absent). */

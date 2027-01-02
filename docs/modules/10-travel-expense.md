@@ -3,7 +3,7 @@
 **Goal:** employees request trips, claim business expenses with receipts, get them approved against the
 company's policy and reimbursed, with records the accountant can use for tax and GST.
 **Depends on:** 02, 04 (projects, optional), 06 (reimbursement through payroll).
-**Status:** draft for review (30 Dec 2026). Indian rules behind it: `research-08-11-india.md`.
+**Status:** built (1 Jan 2027), with the proposed defaults; see Status below. Indian rules behind it: `research-08-11-india.md`.
 
 ## Why (Indian context)
 - **Tax:** reimbursement of actual official travel, daily allowance on tour and local conveyance for duty is
@@ -71,15 +71,37 @@ registers and exports.
 7. Card feeds, OCR of receipts and GST portal (GSTR-2B) matching: phase 2.
 
 ## Tests that must pass
-- [ ] Limit lookup picks the most specific limit; worked examples across grade × tier × category (to the rupee).
-- [ ] Over-limit line without justification is refused; approved amount ≤ claimed.
-- [ ] Mileage amount always equals km × rate; per diem equals the table value.
-- [ ] Same receipt hash or same vendor GSTIN + invoice number cannot be claimed twice (incl. concurrent).
-- [ ] Self-approval refused; finance check by the approver of the same claim refused when separation is on.
-- [ ] Advance settlement: net reimbursable correct for over- and under-spent advances.
-- [ ] Reimbursement adjustment is non-wage, appears on the payslip, and is refused in a locked month.
-- [ ] Members cannot read others' claims or receipts; approvers see only what they decide.
-- [ ] Company B cannot see company A's claims (fixture row + `01_tenant_isolation`).
+- [x] Limit lookup picks the most specific limit; worked examples across grade × tier × category (to the rupee).
+- [x] Over-limit line without justification is refused; approved amount ≤ claimed.
+- [x] Mileage amount always equals km × rate; per diem equals the table value.
+- [x] Same receipt hash or same vendor GSTIN + invoice number cannot be claimed twice (incl. concurrent).
+- [x] Self-approval refused; finance check by the approver of the same claim refused when separation is on.
+- [x] Advance settlement: net reimbursable correct for over- and under-spent advances.
+- [x] Reimbursement adjustment is non-wage, appears on the payslip, and is refused in a locked month.
+- [x] Members cannot read others' claims or receipts; approvers see only what they decide.
+- [x] Company B cannot see company A's claims (fixture row + `01_tenant_isolation`).
+
+## Status (1 Jan 2027)
+Built with the proposed defaults (trip approval optional, the 8 metros as tier 1, ₹5 / ₹12 per km, 60-day
+window, receipts above ₹500, reimbursement through payroll; foreign travel, card feeds, OCR and GSTR-2B
+matching left for phase 2). Tests: `supabase/tests/database/10_travel_expense.test.sql` (63) and the
+reimbursement case in `features/payroll/calc.test.ts`. Differences from the text above:
+- **Reimbursement is its own payroll side**, `reimbursement` (on `payroll_adjustments.side` and
+  `payroll_line_side`), rather than an `earning` with a kind. The calculation keeps it out of gross, wages, PF,
+  ESI and PT, keeps it to the paisa, and adds it to net pay; the payslip and the run screen show it as its own
+  section. It can never count as wages (a check constraint).
+- An advance larger than the approved claim is recovered as a payroll deduction, "Travel advance recovery"
+  (subject to the 50% check on approval), or marked recovered when paid back by bank.
+- Receipts live on the line (`receipt_path`, `receipt_hash`, `receipt_type`) in a private `expense-receipts`
+  bucket, not in `documents` (which belongs to an employee's file). Access is checked by reading the line as
+  the user, then a 60-second link is signed.
+- Mileage has no `km` limit period: the amount is always km × rate. Limits are per day, night, claim or month;
+  a monthly limit counts what was already claimed that month.
+- `expense_settings.trip_approval_required` (off by default): when on, travel categories need an approved trip.
+  Advances need an approved trip either way. Travel requests start `submitted` (there is no draft).
+- Lines are written only by the SQL functions (`save_expense_line` etc.); users have no write grant on
+  `expense_lines` or `expense_claims`. Rejecting a claim frees its receipts and invoices for a corrected claim.
+- The project cost report is not built yet: the claims register carries the data (module 07's reports can add it).
 
 ## Prompt
 > Read CLAUDE.md, docs/modules/10-travel-expense.md and docs/modules/research-08-11-india.md. Plan this module only.
