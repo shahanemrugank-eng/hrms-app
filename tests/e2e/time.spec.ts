@@ -20,12 +20,12 @@ async function timeCompany() {
   return { ...company, managerEmail };
 }
 
-/** Today in India (the company time zone), as YYYY-MM-DD, and its short day label as the grid shows it. */
+/** Today in India (the company time zone), as YYYY-MM-DD, and its short day label as the grid shows it ("Sat 02"). */
 function todayIst() {
   const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
   const d = new Date(`${iso}T00:00:00Z`);
   const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()];
-  return { iso, label: `${day} ${Number(iso.slice(8))}` };
+  return { iso, label: `${day} ${iso.slice(8)}` };
 }
 
 test("log a day, submit, approve, and the week locks", async ({ page, browser }) => {
